@@ -478,9 +478,14 @@ function svgPt(ev){const sv=$('tboard');const pt=sv.createSVGPoint();pt.x=ev.cli
     if(d.arrow){const a=d.arrow;if(Math.hypot(a.x2-a.x1,a.y2-a.y1)>8){
       if(a.t==='pass'){const k=nearest(f.pos,[a.x2,a.y2],14);if(k&&k!==a.from){a.to=k;a.x2=f.pos[k][0];a.y2=f.pos[k][1];if(!f.hold&&a.from)f.hold=a.from}else{toast('Dodavanje mora završiti na igraču');drawBoard();return}}
       if(a.t==='run'&&!a.from){toast('Kretanje počni na igraču');drawBoard();return}
-      f.arrows.push(a)}}
+      const b0=ballFlow(f).at;f.arrows.push(a);if(a.t!=='run'){savePlays();return flyBall(b0,ballFlow(f).at)}}}
     savePlays();drawBoard()};
   sv.addEventListener('pointerup',end);sv.addEventListener('pointercancel',end)}
+/* ball travels along a freshly drawn pass or shot */
+function flyBall(from,to){const run=S.tfly=Date.now();if(matchMedia('(prefers-reduced-motion:reduce)').matches||dist(from,to)<1)return drawBoard();
+  const ms=Math.min(900,Math.max(350,dist(from,to)*6));const t0=performance.now();
+  const step=now=>{if(S.tfly!==run||S.tdrag||S.tanim)return;const t=Math.min(1,(now-t0)/ms);const e=t<.5?2*t*t:1-(-2*t+2)**2/2;
+    drawBoard(null,false,[from[0]+(to[0]-from[0])*e,from[1]+(to[1]-from[1])*e]);if(t<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
 async function playAnim(){const pl=TP();if(!pl)return;if(S.tanim){S.tanim=0;renderTac();return}const run=S.tanim=Date.now();renderTac();
   const rm=matchMedia('(prefers-reduced-motion:reduce)').matches;const wait=ms=>new Promise(r=>setTimeout(r,ms));
   const tween=(ms,fn)=>new Promise(res=>{if(rm){fn(1);return res()}const t0=performance.now();const step=now=>{if(S.tanim!==run)return res();const t=Math.min(1,(now-t0)/ms);fn(t<.5?2*t*t:1-(-2*t+2)**2/2);t<1?requestAnimationFrame(step):res()};requestAnimationFrame(step)});
