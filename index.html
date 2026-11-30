@@ -60,7 +60,7 @@ section[hidden]{display:none}
 .log .tx{flex:1}.log button{min-height:36px;padding:0 10px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.form{display:grid;grid-template-columns:minmax(0,90px) minmax(0,2fr) minmax(0,1.4fr) auto;gap:8px;align-items:end}
+.form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) minmax(0,110px) auto;gap:8px;align-items:end}
 .form label{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .mform{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -100,6 +100,7 @@ textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--li
 .seg button{flex:1 1 auto;min-height:40px;padding:0 10px;font-size:15px}
 .seg button[aria-pressed=true]{background:var(--court2);border-color:var(--court2);color:#fff}
 #tacFrames button[aria-current=true]{background:var(--or);border-color:var(--or);color:#1a0d00}
+.lineup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.lineup label{font-size:13px;color:var(--muted);display:grid;gap:2px}
 .plays{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
 .play{text-align:left;padding:10px;display:grid;gap:6px;border-radius:14px;min-height:0}
 .play svg{width:100%;border-radius:8px;display:block}
@@ -136,9 +137,9 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
     <h2>Momčad</h2>
     <div class="card">
       <form class="form" id="pform">
-        <label>Broj<input id="pnum" type="number" min="1" max="99" required></label>
-        <label class="w">Ime i prezime<input id="pname" required maxlength="40"></label>
         <label>Pozicija<select id="ppos"></select></label>
+        <label class="w">Ime i prezime<input id="pname" required maxlength="40"></label>
+        <label>Broj (neobavezno)<input id="pnum" type="number" min="1" max="99" placeholder="–"></label>
         <button class="pri" type="submit" id="psubmit">Dodaj</button>
       </form>
     </div>
@@ -163,6 +164,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
           <label class="full">Naziv<input id="tacName" maxlength="60"></label>
           <label class="w">Vrsta<select id="tacCat"></select></label>
           <label class="w">Obrana protivnika<select id="tacForm"></select></label>
+          <div class="full"><div class="row" style="margin:0 0 6px;justify-content:space-between"><b>Postava</b><button type="button" class="ghost" id="tacAuto">Automatski po pozicijama</button></div><div class="lineup" id="tacLineup"></div></div>
           <label class="full">Opis, ključne točke<textarea id="tacNote" rows="6" maxlength="1500"></textarea></label>
           <button class="w" id="tacSetDef" type="button">Postavi obranu u ovom koraku</button>
           <button class="ghost w" id="tacDel" type="button">Obriši polaz</button>
@@ -226,7 +228,10 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 const clone=o=>JSON.parse(JSON.stringify(o||{}));
-const byNum=(a,b)=>a.num-b.num;
+const byNum=(a,b)=>(a.num??999)-(b.num??999);
+const PORD=['GK','LK','LV','SV','DV','DK','PIV'];const byPos=(a,b)=>PORD.indexOf(a.pos)-PORD.indexOf(b.pos)||byNum(a,b);
+const hn=p=>p.num!=null&&p.num!==''?'#'+p.num+' ':'';
+const sur=p=>p.name.trim().split(/\s+/).slice(-1)[0];
 const P=id=>S.players.find(p=>p.id===id);
 const score=m=>({us:m.events.filter(e=>e.type==='goal').length,them:m.events.filter(e=>e.type==='conc'||e.type==='opp').length});
 const clock=()=>{const m=S.matches[S.cur];if(!m)return 0;return Math.min(3600,(m.clock||0)+(S.run?(Date.now()-S.tick0)/1000:0))};
@@ -265,7 +270,7 @@ function renderLive(){const v=$('v-utakmica');const m=S.matches[S.cur];
       ${S.players.length?'':'<p class="note">Prvo dodaj igrače u kartici Momčad.</p>'}</div>
       <h3>Utakmice</h3>${list.length?`<ul class="log">${list.map(x=>{const s=score(x);return `<li><span class="tm">${esc((x.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${x.home?'Doma':'Vani'} · ${esc(x.opp)} · <b>${s.us}:${s.them}</b>${x.ended?'':' · u tijeku'}</span><button data-open="${esc(x.id)}">${x.ended?'Otvori':'Nastavi'}</button></li>`}).join('')}</ul>`:'<p class="empty">Još nema odigranih utakmica.</p>'}`;
     return}
-  const s=score(m);const c=clock();const pl=[...S.players].sort((a,b)=>(a.pos==='GK')-(b.pos==='GK')||byNum(a,b));
+  const s=score(m);const c=clock();const pl=[...S.players].sort((a,b)=>(a.pos==='GK')-(b.pos==='GK')||byPos(a,b));
   v.innerHTML=`<div class="board">
     <svg class="court" viewBox="0 0 200 260" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="160" y="0" width="40" height="260"/><path d="M200 40 A90 90 0 0 0 110 130 A90 90 0 0 0 200 220"/><path d="M200 10 A120 120 0 0 0 80 130 A120 120 0 0 0 200 250" stroke-dasharray="10 8"/><line x1="93" y1="122" x2="93" y2="138"/></g><rect x="188" y="110" width="12" height="40" fill="var(--or)"/></svg>
     <div class="meta">${m.home?'Doma':'Vani'} · ${esc(m.date||'')} · ${c<1800?'1.':'2.'} poluvrijeme${m.ended?' · završeno':''}</div>
@@ -274,14 +279,14 @@ function renderLive(){const v=$('v-utakmica');const m=S.matches[S.cur];
       <button class="${S.run?'':'pri'}" id="bClock">${S.run?'Pauza':'Start'}</button>
       <button id="bOpp">+ Gol protivnika</button><button id="bUndo">Poništi zadnje</button></div></div>
     ${pl.length?`<div class="grid">${pl.map(p=>{const st=stat(m.events,p.id);const sl=susLeft(m,p.id);const gk=p.pos==='GK';
-      return `<button class="tile${gk?' gk':''}${sl>0?' sus':''}" data-p="${esc(p.id)}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="num">${esc(p.num)}</span><span class="nm">${esc(p.name)}</span>
+      return `<button class="tile${gk?' gk':''}${sl>0?' sus':''}" data-p="${esc(p.id)}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="num">${esc(p.num??p.pos)}</span><span class="nm">${esc(p.name)}</span>
       <span class="sm">${gk?`Obrane ${st.sv}/${st.sv+st.conc} · ${pct(st.sv,st.sv+st.conc)}`:`Gol ${st.g}/${st.sh}${st.ast?' · Ast '+st.ast:''}${st.two?' · '+st.two+'×2′':''}`}</span></button>`}).join('')}</div>`:'<p class="empty">Nema igrača. Dodaj ih u kartici Momčad.</p>'}
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tijek utakmice</h3><button id="bEnd">${m.ended?'Zatvori':'Završi utakmicu'}</button></div>
-    ${m.events.length?`<ul class="log">${[...m.events].reverse().slice(0,40).map(e=>{const p=P(e.pid);return `<li><span class="tm">${fmt(e.t)}</span><span class="tx"><span class="dot" style="background:${COL[e.type]||'var(--muted)'}"></span>${T[e.type]}${e.zone?' · '+esc(e.zone):''}${p?` · #${esc(p.num)} ${esc(p.name)}`:''}</span><button class="ghost" data-del="${esc(e.id)}" aria-label="Obriši događaj">✕</button></li>`}).join('')}</ul>`:'<p class="empty">Dodirni igrača za unos gola, promašaja, obrane ili kazne.</p>'}`}
+    ${m.events.length?`<ul class="log">${[...m.events].reverse().slice(0,40).map(e=>{const p=P(e.pid);return `<li><span class="tm">${fmt(e.t)}</span><span class="tx"><span class="dot" style="background:${COL[e.type]||'var(--muted)'}"></span>${T[e.type]}${e.zone?' · '+esc(e.zone):''}${p?` · ${esc(hn(p)+p.name)}`:''}</span><button class="ghost" data-del="${esc(e.id)}" aria-label="Obriši događaj">✕</button></li>`}).join('')}</ul>`:'<p class="empty">Dodirni igrača za unos gola, promašaja, obrane ili kazne.</p>'}`}
 
 function addEvent(type,pid,zone){const m=S.matches[S.cur];if(!m)return;const e={id:uid(),t:Math.round(clock()),type,pid:pid||null};if(zone)e.zone=zone;m.events.push(e);saveMatch(m);render();
-  const p=P(pid);toast(`${T[type]}${zone?' · '+zone:''}${p?' · #'+p.num+' '+p.name:''}`,e.id)}
-function sheet(pid,step,type){const p=P(pid);if(!p)return;const gk=p.pos==='GK';$('shTitle').textContent=`#${p.num} ${p.name}`;
+  const p=P(pid);toast(`${T[type]}${zone?' · '+zone:''}${p?' · '+hn(p)+p.name:''}`,e.id)}
+function sheet(pid,step,type){const p=P(pid);if(!p)return;const gk=p.pos==='GK';$('shTitle').textContent=hn(p)+p.name;
   let acts;if(step==='zone'){$('shSub').textContent=`${T[type]} — odakle?`;acts=ZONES.map(z=>[`z:${type}:${z}`,z,type==='goal'?'a-goal':type==='save'?'a-save':''])}
   else{$('shSub').textContent=POS[p.pos]||'';acts=(gk?[['save','Obrana','a-save'],['conc','Primljen gol']]:[]).concat([['goal','Gol','a-goal'],['miss','Promašaj'],['ast','Asistencija'],['tf','Tehnička greška'],['st','Ukradena lopta'],['two','2 minute'],['yel','Žuti karton'],['red','Crveni karton']])}
   $('shActs').innerHTML=acts.map(a=>`<button class="${a[2]||''}" data-a="${esc(a[0])}">${esc(a[1])}</button>`).join('');
@@ -292,9 +297,9 @@ function delEvent(eid){const m=S.matches[S.cur];if(!m)return;m.events=m.events.f
 function setRun(on){const m=S.matches[S.cur];if(!m)return;if(!on&&S.run){m.clock=clock();saveMatch(m)}S.run=on;S.tick0=Date.now();render()}
 
 /* ---------- team ---------- */
-function renderTeam(){$('ppos').innerHTML=Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
-  const pl=[...S.players].sort(byNum);
-  $('plist').innerHTML=pl.length?`<h3>${pl.length} igrača</h3><table class="stack"><thead><tr><th class="r">#</th><th>Ime</th><th>Pozicija</th><th></th></tr></thead><tbody>${pl.map(p=>`<tr><td class="r num" style="font-size:20px">${esc(p.num)}</td><td>${esc(p.name)}</td><td>${esc(POS[p.pos]||p.pos)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
+function renderTeam(){const pv=$('ppos').value;$('ppos').innerHTML=Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  if(pv)$('ppos').value=pv;const pl=[...S.players].sort(byPos);
+  $('plist').innerHTML=pl.length?`<h3>${pl.length} igrača</h3><table class="stack"><thead><tr><th class="r">#</th><th>Ime</th><th>Pozicija</th><th></th></tr></thead><tbody>${pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<tr><td colspan="4" style="padding-top:16px;font-weight:700;color:var(--court2)">${esc(POS[p.pos]||p.pos)} · ${pl.filter(x=>x.pos===p.pos).length}</td></tr>`:''}<tr><td class="r num" style="font-size:20px">${esc(p.num)}</td><td>${esc(p.name)}</td><td>${esc(POS[p.pos]||p.pos)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
    :`<div class="empty"><p>Momčad je prazna. Dodaj igrače gore ili učitaj primjer da odmah isprobaš.</p><button id="bSample">Učitaj primjer momčadi</button></div>`}
 
 /* ---------- stats ---------- */
@@ -318,13 +323,14 @@ function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matche
     ${gks.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.sv}</td><td class="r">${s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table></div>
     <h3>Obrane po zonama</h3><div class="scroll"><table><thead><tr><th>Golman</th>${ZONES.map(z=>`<th class="r">${z}</th>`).join('')}</tr></thead><tbody>
     ${gks.concat([{p:null}]).map(({p})=>{const e=evs.filter(x=>(p?x.pid===p.id:gks.some(g=>g.p.id===x.pid))&&(x.type==='save'||x.type==='conc'));
-      return `<tr${p?'':' style="font-weight:700"'}><td>${p?'#'+esc(p.num)+' '+esc(p.name):'Ukupno'}</td>${ZONES.map(z=>{const ez=e.filter(x=>x.zone===z);const sv=ez.filter(x=>x.type==='save').length;
+      return `<tr${p?'':' style="font-weight:700"'}><td>${p?esc(hn(p)+p.name):'Ukupno'}</td>${ZONES.map(z=>{const ez=e.filter(x=>x.zone===z);const sv=ez.filter(x=>x.type==='save').length;
         return `<td class="r">${sv}/${ez.length}<br><span class="note">${pct(sv,ez.length)}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
     <p class="note">Obrane / svi udarci na gol iz te zone. Golovi protivnika upisani bez golmana ne ulaze u ovu tablicu.</p>`}
     ${ms.length?`<h3>Utakmice</h3><ul class="log">${[...ms].reverse().map(m=>{const s=score(m);return `<li><span class="tm">${esc((m.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${esc(m.opp)} · <b>${s.us}:${s.them}</b></span><button data-open="${esc(m.id)}">Otvori</button><button class="ghost" data-mdel="${esc(m.id)}">${S.delAsk===m.id?'Sigurno?':'Obriši'}</button></li>`}).join('')}</ul>`:''}`}
 
 /* ---------- tactics board ---------- */
 function defPos(form){const o={};(DEF[form]||DEF['6:0']).forEach((p,i)=>o['d'+(i+1)]=[...p]);return o}
+function autoLineup(){const used=new Set(),o={};ALAB.forEach((l,i)=>{const p=[...S.players].sort(byNum).find(x=>x.pos===l&&!used.has(x.id));if(p){used.add(p.id);o['a'+(i+1)]=p.id}});return o}
 function newFrame(form){const pos={...defPos(form),g:[100,7],ball:[108,122]};APOS.forEach((p,i)=>pos['a'+(i+1)]=[...p]);return{pos,arrows:[]}}
 const TP=()=>S.plays.find(p=>p.id===S.tp);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -342,26 +348,30 @@ function court(){return `<rect x="0" y="0" width="200" height="200" fill="#1a5fc
   <line x1="95" y1="70" x2="105" y2="70" stroke="#fff" stroke-width="1.2"/><line x1="98" y1="40" x2="102" y2="40" stroke="#fff" stroke-width="1"/>`}
 function arrowSVG(a,i){const st=a.t==='pass'?'#ffd23f':a.t==='shot'?'#ff5a4f':'#fff';
   return `<g data-ai="${i}"><line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="transparent" stroke-width="9"/><line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="${st}" stroke-width="${a.t==='shot'?2.2:1.6}" ${a.t==='pass'?'stroke-dasharray="4 3"':''} marker-end="url(#m-${a.t})" stroke-linecap="round"/></g>`}
-function boardInner(f,pos,noArrows,tmp){pos=pos||f.pos;let s=court();
+function boardInner(f,pos,noArrows,tmp,lu){pos=pos||f.pos;let s=court();
   if(!noArrows){s+=f.arrows.map(arrowSVG).join('');if(tmp)s+=arrowSVG(tmp,-1)}
   for(let i=1;i<=6;i++){const[x,y]=pos['d'+i];s+=`<g data-tk="d${i}" transform="translate(${x} ${y})"><circle r="7.5" fill="#e0362c" stroke="#fff" stroke-width="1.2"/><text y="2.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i}</text></g>`}
   {const[x,y]=pos.g;s+=`<g data-tk="g" transform="translate(${x} ${y})"><circle r="7.5" fill="#f5c400" stroke="#fff" stroke-width="1.2"/><text y="2.6" text-anchor="middle" font-size="7" font-weight="700" fill="#1a1400" font-family="Barlow,sans-serif">G</text></g>`}
-  ALAB.forEach((l,i)=>{const[x,y]=pos['a'+(i+1)];s+=`<g data-tk="a${i+1}" transform="translate(${x} ${y})"><circle r="8.5" fill="#fff" stroke="#0b2f6b" stroke-width="1.6"/><text y="2.4" text-anchor="middle" font-size="${l.length>2?5.6:6.6}" font-weight="700" fill="#0b2f6b" font-family="Barlow,sans-serif">${l}</text></g>`});
+  ALAB.forEach((l,i)=>{const[x,y]=pos['a'+(i+1)];const p=lu&&P(lu['a'+(i+1)]);const top=l;
+    s+=`<g data-tk="a${i+1}" transform="translate(${x} ${y})"><circle r="8.5" fill="#fff" stroke="#0b2f6b" stroke-width="1.6"/><text y="2.4" text-anchor="middle" font-size="${top.length>2?5.6:6.6}" font-weight="700" fill="#0b2f6b" font-family="Barlow,sans-serif">${esc(top)}</text>${p?`<text y="15.5" text-anchor="middle" font-size="5.6" font-weight="700" fill="#fff" stroke="#0b2f6b" stroke-width="1.6" paint-order="stroke" font-family="Barlow,sans-serif">${esc(sur(p))}</text>`:''}</g>`});
   {const[x,y]=pos.ball;s+=`<g data-tk="ball" transform="translate(${x} ${y})"><circle r="3.6" fill="#ffd23f" stroke="#1a1400" stroke-width="1"/></g>`}
   return s}
-function drawBoard(pos,noArrows){const pl=TP();if(!pl)return;const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow)}
+function drawBoard(pos,noArrows){const pl=TP();if(!pl)return;const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow,pl.lineup)}
 function renderTac(){const pl=TP();$('tacEd').hidden=!pl;$('tacList').hidden=!!pl;
   if(!pl){const list=[...S.plays].sort((a,b)=>(a.name||'').localeCompare(b.name||'','hr'));
     $('tacList').innerHTML=`<div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Taktika i polazi</h2><span><button class="pri" id="tacNew">+ Novi polaz</button>${list.length?'':' <button id="tacSample">Učitaj primjer</button>'}</span></div>
-      ${list.length?`<div class="plays">${list.map(p=>`<button class="play card" data-play="${esc(p.id)}"><svg viewBox="0 -9 200 210" aria-hidden="true">${boardInner(p.frames[0])}</svg><b>${esc(p.name||'Bez naziva')}</b><span class="note">${esc(PCAT[p.cat]||'')} · obrana ${esc(p.form)} · ${p.frames.length} ${p.frames.length===1?'korak':p.frames.length<5?'koraka':'koraka'}</span></button>`).join('')}</div>`
+      ${list.length?`<div class="plays">${list.map(p=>`<button class="play card" data-play="${esc(p.id)}"><svg viewBox="0 -9 200 210" aria-hidden="true">${boardInner(p.frames[0],null,false,null,p.lineup)}</svg><b>${esc(p.name||'Bez naziva')}</b><span class="note">${esc(PCAT[p.cat]||'')} · obrana ${esc(p.form)} · ${p.frames.length} ${p.frames.length===1?'korak':p.frames.length<5?'koraka':'koraka'}</span></button>`).join('')}</div>`
       :'<p class="empty">Još nema polaza. Napravi prvi ili učitaj primjer da vidiš kako ploča radi.</p>'}`;return}
   if(!$('tacCat').options.length){$('tacCat').innerHTML=Object.entries(PCAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('tacForm').innerHTML=Object.keys(DEF).map(k=>`<option>${k}</option>`).join('')}
   if(document.activeElement?.id!=='tacName')$('tacName').value=pl.name||'';if(document.activeElement?.id!=='tacNote')$('tacNote').value=pl.note||'';$('tacCat').value=pl.cat;$('tacForm').value=pl.form;
   if(S.tf>=pl.frames.length)S.tf=pl.frames.length-1;
+  const lu=pl.lineup||{};const sp=[...S.players].sort(byNum);
+  $('tacLineup').innerHTML=ALAB.map((l,i)=>{const k='a'+(i+1);const own=sp.filter(p=>p.pos===l),oth=sp.filter(p=>p.pos!==l&&p.pos!=='GK');const o=p=>`<option value="${esc(p.id)}"${lu[k]===p.id?' selected':''}>${esc(hn(p)+p.name)}</option>`;
+    return `<label>${esc(POS[l])}<select data-lu="${k}"><option value="">— bez igrača —</option>${own.length?`<optgroup label="${esc(POS[l])}">${own.map(o).join('')}</optgroup>`:''}${oth.length?`<optgroup label="Ostali">${oth.map(o).join('')}</optgroup>`:''}</select></label>`}).join('');
   $('tacModes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.tm));
   $('tacFrames').innerHTML=pl.frames.map((_,i)=>`<button data-frame="${i}" aria-current="${i===S.tf}">Korak ${i+1}</button>`).join('')+`<button id="tacAddF">+ Korak</button>${pl.frames.length>1?'<button class="ghost" id="tacDelF">Obriši korak</button>':''}`;
   $('tacPlay').textContent=S.tanim?'■ Zaustavi':'▶ Pokreni';drawBoard()}
-function newPlay(sample){const f=newFrame('6:0');const p={id:uid(),name:'Novi polaz',cat:'nap',form:'6:0',note:'',frames:[f]};
+function newPlay(sample){const f=newFrame('6:0');const p={id:uid(),name:'Novi polaz',cat:'nap',form:'6:0',note:'',lineup:autoLineup(),frames:[f]};
   if(sample){p.name='Križanje LV–SV';p.note='SV kreće ulijevo s loptom i veže lijevog polušpicu; LV kreće iza njega prema sredini. SV dodaje LV-u u kretanju, LV šutira s 9 m ili prebacuje na pivota ako obrana iskorači.';
     f.arrows=[{t:'run',x1:100,y1:128,x2:68,y2:104},{t:'run',x1:48,y1:112,x2:104,y2:100}];const f2=nextFrame(f);f2.arrows=[{t:'pass',x1:f2.pos.ball[0],y1:f2.pos.ball[1],x2:104,y2:100}];
     const f3=nextFrame(f2);f3.arrows=[{t:'shot',x1:104,y1:96,x2:96,y2:2}];p.frames.push(f2,f3)}
@@ -395,7 +405,7 @@ function monday(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.g
 function renderTr(){
   if(!$('ttype').options.length){$('ttype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');for(let i=1;i<=10;i++)$('trpe').insertAdjacentHTML('beforeend',`<option>${i}</option>`);$('tdate').value=new Date().toISOString().slice(0,10)}
   const pl=[...S.players].sort(byNum);if(!S.trAtt)S.trAtt=new Set(pl.map(p=>p.id));
-  $('tatt').innerHTML=pl.map(p=>`<button type="button" aria-pressed="${S.trAtt.has(p.id)}" data-att="${esc(p.id)}">${esc(p.num)} ${esc(p.name.split(' ').slice(-1)[0])}</button>`).join('');
+  $('tatt').innerHTML=pl.map(p=>`<button type="button" aria-pressed="${S.trAtt.has(p.id)}" data-att="${esc(p.id)}">${esc(hn(p).replace('#','')+sur(p))}</button>`).join('');
   $('tattN').textContent=pl.length?`Prisutni: ${pl.filter(p=>S.trAtt.has(p.id)).length} od ${pl.length}`:'Dodaj igrače u kartici Momčad za evidenciju dolazaka.';
   const tr=[...S.tr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(!tr.length){$('tlist').innerHTML='<p class="empty">Još nema upisanih treninga.</p>';return}
@@ -425,14 +435,14 @@ function delta(m,s){if(s.length<2)return '';const d=s[s.length-1].v-s[s.length-2
   const cls=m.d===0?'neu':(d*m.d>0?'up':'dn');return `<span class="dl ${cls}">${d>0?'▲':'▼'}${m.beep?'':' '+nf(Math.abs(d))}</span>`}
 const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
 function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const pl=[...S.players].sort(byNum);
-  sel.innerHTML='<option value="">Odaberi igrača…</option>'+pl.map(p=>`<option value="${esc(p.id)}">#${esc(p.num)} ${esc(p.name)}</option>`).join('');sel.value=P(cur)?cur:'';
+  sel.innerHTML='<option value="">Odaberi igrača…</option>'+pl.map(p=>`<option value="${esc(p.id)}">${esc(hn(p)+p.name)}</option>`).join('');sel.value=P(cur)?cur:'';
   if(!$('ffields').children.length){$('ffields').innerHTML=MET.map(m=>`<label>${m.l} (${m.u})<input inputmode="${m.beep?'text':'decimal'}" data-m="${m.k}" autocomplete="off"${m.beep?' placeholder="npr. 11/5"':''}></label>`).join('');$('fdate').value=new Date().toISOString().slice(0,10)}
   if(!pl.length){$('flist').innerHTML='<p class="empty">Prvo dodaj igrače u kartici Momčad.</p>';return}
   const rows=pl.map(p=>{const ss=MET.map(m=>series(p.id,m.k));const last=ss.map(s=>s.length?s[s.length-1].v:null);
     return `<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td>${MET.map((m,i)=>`<td class="r">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
   let det='';const p=P(S.fitSel);
   if(p){const ents=S.fit.filter(e=>e.pid===p.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-    det=`<h3 id="fdet">#${esc(p.num)} ${esc(p.name)} · ${esc(POS[p.pos]||'')}</h3>${ents.length?`<div class="sparks">${MET.map(m=>{const s=series(p.id,m.k);if(!s.length)return '';
+    det=`<h3 id="fdet">${esc(hn(p)+p.name)} · ${esc(POS[p.pos]||'')}</h3>${ents.length?`<div class="sparks">${MET.map(m=>{const s=series(p.id,m.k);if(!s.length)return '';
       const vs=s.map(x=>x.v),mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1;const pts=s.map((x,i)=>`${s.length>1?i/(s.length-1)*100:50},${32-(x.v-mn)/r*28}`).join(' ');
       return `<div class="card spark"><div class="l">${m.l}</div><div class="num">${fv(m,vs[vs.length-1])} <small style="font-size:16px">${m.u}</small></div>${delta(m,s)}
       <svg viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--or)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><div class="note">${s.length} mjerenja</div></div>`}).join('')}</div>
@@ -447,9 +457,9 @@ function view(){const h=(location.hash||'#utakmica').slice(1);const V=['utakmica
 function render(){renderLive();renderTeam();renderStats();renderFit();renderTr();renderTac();lsSave()}
 window.addEventListener('hashchange',view);
 document.addEventListener('submit',ev=>{ev.preventDefault();
-  if(ev.target.id==='pform'){const num=+$('pnum').value,name=$('pname').value.trim(),pos=$('ppos').value;if(!name||!num)return;
+  if(ev.target.id==='pform'){const num=$('pnum').value?+$('pnum').value:null,name=$('pname').value.trim(),pos=$('ppos').value;if(!name)return;
     if(S.editId){const p=P(S.editId);if(p)Object.assign(p,{num,name,pos});S.editId=null;$('psubmit').textContent='Dodaj'}else S.players.push({id:uid(),num,name,pos});
-    ev.target.reset();savePlayers();render();$('pnum').focus()}
+    const keep=pos;ev.target.reset();savePlayers();render();$('ppos').value=keep;$('pname').focus()}
   if(ev.target.id==='tform'){const dur=parseInt($('tdur').value,10);if(!(dur>0))return toast('Upiši trajanje u minutama');
     const t={id:S.trEdit||uid(),date:$('tdate').value,type:$('ttype').value,dur,rpe:$('trpe').value?+$('trpe').value:null,note:$('tnote').value.trim(),present:[...S.trAtt||[]].filter(id=>P(id))};
     const i=S.tr.findIndex(x=>x.id===t.id);if(i>=0)S.tr[i]=t;else S.tr.push(t);toast(i>=0?'Trening ažuriran':'Trening spremljen');trReset();saveTr();render();return}
@@ -472,7 +482,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.tdel){if(S.delAsk!==d.tdel){S.delAsk=d.tdel;renderTr();return}S.tr=S.tr.filter(t=>t.id!==d.tdel);S.delAsk=null;saveTr();render();return}
   if(d.del)return delEvent(d.del);
   if(d.open){S.cur=d.open;S.run=false;location.hash='#utakmica';render();return}
-  if(d.edit){const p=P(d.edit);S.editId=p.id;$('pnum').value=p.num;$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
+  if(d.edit){const p=P(d.edit);S.editId=p.id;$('pnum').value=p.num??'';$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
   if(d.pdel){if(S.delAsk!==d.pdel){S.delAsk=d.pdel;renderTeam();return}S.players=S.players.filter(p=>p.id!==d.pdel);S.delAsk=null;savePlayers();render();return}
   if(d.mdel){if(S.delAsk!==d.mdel){S.delAsk=d.mdel;renderStats();return}delete S.matches[d.mdel];if(S.cur===d.mdel)S.cur=null;S.delAsk=null;queue('m:'+d.mdel,'matches/'+d.mdel,null);render();return}
   switch(b.id){
@@ -488,6 +498,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'tacAddF':{const p=TP();p.frames.splice(S.tf+1,0,nextFrame(p.frames[S.tf]));S.tf++;savePlays();renderTac();return}
     case 'tacDelF':{const p=TP();if(p.frames.length>1){p.frames.splice(S.tf,1);S.tf=Math.max(0,S.tf-1);savePlays();renderTac()}return}
     case 'tacUndo':{const p=TP();p.frames[S.tf].arrows.pop();savePlays();drawBoard();return}
+    case 'tacAuto':{const p=TP();p.lineup=autoLineup();savePlays();renderTac();return}
     case 'tacSetDef':{const p=TP();Object.assign(p.frames[S.tf].pos,defPos(p.form));savePlays();drawBoard();return}
     case 'tacDel':{const p=TP();if(S.delAsk!==p.id){S.delAsk=p.id;b.textContent='Sigurno? Dodirni ponovno';return}S.plays=S.plays.filter(x=>x.id!==p.id);S.tp=null;S.delAsk=null;savePlays();renderTac();return}
     case 'tAll':S.trAtt=new Set(S.players.map(p=>p.id));renderTr();return;
@@ -497,7 +508,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'tUndo':{$('toast').hidden=true;const id=$('toast').dataset.eid;if(id)delEvent(id);return}}});
 $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet()});
-document.addEventListener('change',ev=>{const p=TP();if(p&&ev.target.id==='tacCat'){p.cat=ev.target.value;savePlays()}if(p&&ev.target.id==='tacForm'){p.form=ev.target.value;savePlays()}if(ev.target.id==='ssel'){S.statSel=ev.target.value;renderStats()}});
+document.addEventListener('change',ev=>{const p=TP();if(p&&ev.target.id==='tacCat'){p.cat=ev.target.value;savePlays()}if(p&&ev.target.id==='tacForm'){p.form=ev.target.value;savePlays()}if(p&&ev.target.dataset.lu){p.lineup=p.lineup||{};const k=ev.target.dataset.lu,v=ev.target.value;for(const x in p.lineup)if(v&&p.lineup[x]===v&&x!==k)delete p.lineup[x];if(v)p.lineup[k]=v;else delete p.lineup[k];savePlays();renderTac()}if(ev.target.id==='ssel'){S.statSel=ev.target.value;renderStats()}});
 setInterval(()=>{if(!S.run)return;const c=clock();const el=$('clk');if(el)el.textContent=fmt(c);const m=S.matches[S.cur];
   if(c>=3600){setRun(false);return}if(m&&m.events.some(e=>e.type==='two'&&c-e.t<=121)&&$('sheet').hidden)renderLive()},1000);
 

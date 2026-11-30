@@ -6,14 +6,14 @@ Trenutno je ovo **prototip** u jednoj HTML datoteci, bez build koraka i bez ovis
 
 ## Što radi
 
-- **Momčad:** igrači s brojem, imenom i pozicijom (golman, krila, vanjski, pivot).
+- **Momčad:** igrači se unose po poziciji (golman, krila, vanjski, pivot); broj dresa je neobavezan. Popis je grupiran po pozicijama.
 - **Utakmica uživo:** sat (2 × 30 min), rezultat, unos događaja dodirom na igrača:
   - gol, promašaj, obrana i primljen gol, sa zonom (krilo, 6 m, 9 m, 7 m, kontra)
   - asistencija, tehnička greška, ukradena lopta
   - 2 minute (s odbrojavanjem na kartici igrača), žuti i crveni karton
   - poništavanje zadnjeg događaja i brisanje bilo kojeg događaja iz tijeka
 - **Statistika:** po utakmici ili za cijelu sezonu. Učinkovitost šuta po igraču i zoni, 7 m, obrane golmana (i po zonama), tehničke greške, isključenja.
-- **Taktika i polazi:** ploča s terenom (napad, obrana 6:0/5:1/3:2:1/4:2, golman, lopta). Povlačenje igrača, strelice za kretanje, dodavanje i šut, više koraka po polazu i animacija. Knjižnica polaza s vrstom (napad, kontra, igrač više/manje, obrana, prekidi) i opisom.
+- **Taktika i polazi:** ploča s terenom (napad, obrana 6:0/5:1/3:2:1/4:2, golman, lopta). Povlačenje igrača, strelice za kretanje, dodavanje i šut, više koraka po polazu i animacija. Postava po pozicijama iz vlastite momčadi (prezimena na ploči). Knjižnica polaza s vrstom (napad, kontra, igrač više/manje, obrana, prekidi) i opisom.
 - **Treninzi:** datum, tip (tehnika, taktika, snaga, izdržljivost, brzina/agilnost, golmanski, kombinirani, regeneracija, prijateljska utakmica), trajanje, intenzitet (RPE), bilješka i prisutnost igrača. Pregled zadnjih 30 dana po tipu, tjedno opterećenje (RPE × min) i dolaznost po igraču.
 - **Kondicija:** mjerenja po datumu za svakog igrača:
   - tijelo: visina, težina, masno tkivo, BMI (izračunava se)
@@ -40,7 +40,7 @@ Model podataka:
 
 ```
 team/players     { list: [{ id, num, name, pos }] }
-team/plays       { list: [{ id, name, cat, form, note, frames: [{ pos: { a1..a6, d1..d6, g, ball: [x,y] }, arrows: [{ t, x1, y1, x2, y2 }] }] }] }
+team/plays       { list: [{ id, name, cat, form, note, lineup: { a1..a6: pid }, frames: [{ pos: { a1..a6, d1..d6, g, ball: [x,y] }, arrows: [{ t, x1, y1, x2, y2 }] }] }] }
                  (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0)
 team/trainings   { list: [{ id, date, type, dur, rpe, note, present: [pid] }] }
 team/fitness     { entries: [{ id, pid, date, v: { h, w, fat, s20, s30, cmj, beep, yoyo, lj, tt, bp, sq } }] }
