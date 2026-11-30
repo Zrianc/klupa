@@ -1,0 +1,9 @@
+match.js:api.hrs.hr/ed/query
+page.html:api.hrs.hr/score/scripts/match.js
+page.html:sportinfocentar2.com/livescore/unistat/sportinfoTablice.js?ver=9
+sportinfoTablice.js:sportinfocentar2.com/coman/foto/
+sportinfoTablice.js:sportinfocentar2.com/coman/natjecanja/
+sportinfoTablice.js:sportinfocentar2.com/livescore/unistat/
+sportinfoTablice.js:sportinfocentar2.com/snimljeno/utakmice/
+sportinfoTablice.js:sportinfocentar2.com/ziceri/webupitisapi.dll?tab=128&utakmica=
+sportinfoTablice.js:sportinfocentar2.com/ziceri/webupitisapi.dll?tab=133&at_korisnik=

@@ -1,0 +1,6 @@
+https://api.hrs.hr/ed/query
+https://tv.hrs.hr/
+https://tv.hrs.hr/embed
+https://tv.hrs.hr/embed?m=${ottp[1]}
+https://www.youtube.com/embed/${encodeURIComponent(youtubeId
+https://youtube.com/live/${encodeURIComponent(raw
