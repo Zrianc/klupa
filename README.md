@@ -6,7 +6,7 @@ Trenutno je ovo **prototip** u jednoj HTML datoteci, bez build koraka i bez ovis
 
 ## Što radi
 
-- **Momčad:** igrači se unose po poziciji (golman, krila, vanjski, pivot); broj dresa je neobavezan. Popis je grupiran po pozicijama.
+- **Momčad:** igrači se unose samo po poziciji (golman, krila, vanjski, pivot) i imenu, bez brojeva. Igrači su svugdje grupirani po pozicijama (utakmica, statistika, treninzi, kondicija).
 - **Utakmica uživo:** sat (2 × 30 min), rezultat, unos događaja dodirom na igrača:
   - gol, promašaj, obrana i primljen gol, sa zonom (krilo, 6 m, 9 m, 7 m, kontra)
   - asistencija, tehnička greška, ukradena lopta
@@ -39,7 +39,7 @@ python3 -m http.server 8000
 Model podataka:
 
 ```
-team/players     { list: [{ id, num, name, pos }] }
+team/players     { list: [{ id, name, pos }] }
 team/plays       { list: [{ id, name, cat, form, note, lineup: { a1..a6: pid }, frames: [{ pos: { a1..a6, d1..d6, g, ball: [x,y] }, arrows: [{ t, x1, y1, x2, y2 }] }] }] }
                  (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0)
 team/trainings   { list: [{ id, date, type, dur, rpe, note, present: [pid] }] }

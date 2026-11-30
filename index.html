@@ -44,12 +44,12 @@ section[hidden]{display:none}
 .ctrl button{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.25);color:#fff}
 .ctrl button.pri{background:var(--or);color:#1a0d00;border-color:var(--or)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.tile{position:relative;text-align:left;padding:10px 12px;min-height:92px;border-radius:14px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);transition:transform .12s}
+.tile{position:relative;text-align:left;padding:12px;min-height:72px;justify-content:center;border-radius:14px;display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);transition:transform .12s}
 .tile:active{transform:scale(.97)}
 .tile .num{font-size:34px;color:var(--court2)}
 :root[data-theme=dark] .tile .num{color:#7fb0ff}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) .tile .num{color:#7fb0ff}}
-.tile .nm{font-weight:700;line-height:1.2}.tile .sm{font-size:13px;color:var(--muted)}
+.tile .nm{font-weight:700;line-height:1.15;font-size:19px;padding-right:44px}.tile .sm{font-size:13px;color:var(--muted)}
 .tile.gk{border-color:var(--grn);border-width:2px}
 .tile.sus{border-color:var(--or);border-width:2px}
 .tile .badge{position:absolute;top:8px;right:8px;font-size:13px;font-weight:700;background:var(--or);color:#1a0d00;border-radius:6px;padding:1px 6px}
@@ -60,7 +60,7 @@ section[hidden]{display:none}
 .log .tx{flex:1}.log button{min-height:36px;padding:0 10px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
-.form{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,2fr) minmax(0,110px) auto;gap:8px;align-items:end}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) auto;gap:8px;align-items:end}
 .form label{font-size:13px;color:var(--muted);display:grid;gap:4px}
 .mform{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto}
 table{width:100%;border-collapse:collapse;font-size:15px}
@@ -109,6 +109,11 @@ textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--li
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{min-height:40px;border-radius:20px;padding:0 12px;font-weight:600;opacity:.55}
 .chips button[aria-pressed=true]{opacity:1;background:var(--court2);border-color:var(--court2);color:#fff}
+.gh td{padding-top:16px;font-weight:700;color:var(--court2);font-size:14px}
+:root[data-theme=dark] .gh td,:root[data-theme=dark] .ghd{color:#7fb0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .gh td,:root:not([data-theme=light]) .ghd{color:#7fb0ff}}
+.ghd{grid-column:1/-1;font-weight:700;color:var(--court2);margin-top:6px;font-size:15px}
+.chiph{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:700;margin-top:6px}
 .up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--muted)}
 .dl{font-size:12px;display:block;white-space:nowrap}
 tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}tr.sel td{background:light-dark(#e6eefc,#18284a)}
@@ -139,7 +144,6 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
       <form class="form" id="pform">
         <label>Pozicija<select id="ppos"></select></label>
         <label class="w">Ime i prezime<input id="pname" required maxlength="40"></label>
-        <label>Broj (neobavezno)<input id="pnum" type="number" min="1" max="99" placeholder="–"></label>
         <button class="pri" type="submit" id="psubmit">Dodaj</button>
       </form>
     </div>
@@ -214,7 +218,7 @@ const POS={GK:'Golman',LK:'Lijevo krilo',LV:'Lijevi vanjski',SV:'Srednji vanjski
 const ZONES=['Krilo','6 m','9 m','7 m','Kontra'];
 const T={goal:'Gol',miss:'Promašaj',ast:'Asistencija',tf:'Tehnička greška',st:'Ukradena lopta',two:'2 minute',yel:'Žuti karton',red:'Crveni karton',save:'Obrana',conc:'Primljen gol',opp:'Gol protivnika'};
 const COL={goal:'var(--grn)',miss:'var(--muted)',save:'var(--court2)',conc:'var(--red)',opp:'var(--red)',two:'var(--or)',yel:'var(--yel)',red:'var(--red)',tf:'var(--red)',ast:'var(--grn)',st:'var(--court2)'};
-const SAMPLE=[[1,'Marko Babić','GK'],[16,'Ivan Perić','GK'],[3,'Luka Horvat','LK'],[7,'Filip Jurić','LV'],[10,'Ante Kovač','SV'],[13,'Josip Marić','DV'],[21,'Matej Novak','DK'],[18,'Dino Vuković','PIV'],[5,'Karlo Šimić','LV'],[9,'Tin Knežević','PIV'],[24,'Borna Pavić','DK'],[11,'Leon Grgić','SV']];
+const SAMPLE=[['Marko Babić','GK'],['Ivan Perić','GK'],['Luka Horvat','LK'],['Filip Jurić','LV'],['Ante Kovač','SV'],['Josip Marić','DV'],['Matej Novak','DK'],['Dino Vuković','PIV'],['Karlo Šimić','LV'],['Tin Knežević','PIV'],['Borna Pavić','DK'],['Leon Grgić','SV']];
 const PCAT={nap:'Napad – polaz',kon:'Kontranapad',vise:'Igrač više',manje:'Igrač manje',obr:'Obrana',sp:'Prekid (slobodno bacanje, 7 m)'};
 const DEF={'6:0':[[30,18],[56,50],[85,66],[115,66],[144,50],[170,18]],'5:1':[[30,18],[60,54],[100,67],[140,54],[170,18],[100,104]],'3:2:1':[[34,36],[100,66],[166,36],[64,92],[136,92],[100,118]],'4:2':[[30,18],[78,65],[122,65],[170,18],[70,100],[130,100]]};
 const ALAB=['LK','LV','SV','DV','DK','PIV'];
@@ -228,9 +232,12 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const fmt=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 const pct=(a,b)=>b?Math.round(a/b*100)+' %':'–';
 const clone=o=>JSON.parse(JSON.stringify(o||{}));
-const byNum=(a,b)=>(a.num??999)-(b.num??999);
+const byNum=(a,b)=>(a.name||'').localeCompare(b.name||'','hr');
 const PORD=['GK','LK','LV','SV','DV','DK','PIV'];const byPos=(a,b)=>PORD.indexOf(a.pos)-PORD.indexOf(b.pos)||byNum(a,b);
-const hn=p=>p.num!=null&&p.num!==''?'#'+p.num+' ':'';
+const hn=p=>'';
+const pc=(a,b)=>PORD.indexOf(a.pos)-PORD.indexOf(b.pos);
+const ghr=(arr,i,cols,g=x=>x)=>i===0||g(arr[i-1]).pos!==g(arr[i]).pos?`<tr class="gh"><td colspan="${cols}">${esc(POS[g(arr[i]).pos]||g(arr[i]).pos)}</td></tr>`:'';
+const optG=(pl,o)=>PORD.map(k=>{const g=pl.filter(p=>p.pos===k);return g.length?`<optgroup label="${esc(POS[k])}">${g.map(o).join('')}</optgroup>`:''}).join('');
 const sur=p=>p.name.trim().split(/\s+/).slice(-1)[0];
 const P=id=>S.players.find(p=>p.id===id);
 const score=m=>({us:m.events.filter(e=>e.type==='goal').length,them:m.events.filter(e=>e.type==='conc'||e.type==='opp').length});
@@ -270,7 +277,7 @@ function renderLive(){const v=$('v-utakmica');const m=S.matches[S.cur];
       ${S.players.length?'':'<p class="note">Prvo dodaj igrače u kartici Momčad.</p>'}</div>
       <h3>Utakmice</h3>${list.length?`<ul class="log">${list.map(x=>{const s=score(x);return `<li><span class="tm">${esc((x.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${x.home?'Doma':'Vani'} · ${esc(x.opp)} · <b>${s.us}:${s.them}</b>${x.ended?'':' · u tijeku'}</span><button data-open="${esc(x.id)}">${x.ended?'Otvori':'Nastavi'}</button></li>`}).join('')}</ul>`:'<p class="empty">Još nema odigranih utakmica.</p>'}`;
     return}
-  const s=score(m);const c=clock();const pl=[...S.players].sort((a,b)=>(a.pos==='GK')-(b.pos==='GK')||byPos(a,b));
+  const s=score(m);const c=clock();const pl=[...S.players].sort(byPos);
   v.innerHTML=`<div class="board">
     <svg class="court" viewBox="0 0 200 260" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="160" y="0" width="40" height="260"/><path d="M200 40 A90 90 0 0 0 110 130 A90 90 0 0 0 200 220"/><path d="M200 10 A120 120 0 0 0 80 130 A120 120 0 0 0 200 250" stroke-dasharray="10 8"/><line x1="93" y1="122" x2="93" y2="138"/></g><rect x="188" y="110" width="12" height="40" fill="var(--or)"/></svg>
     <div class="meta">${m.home?'Doma':'Vani'} · ${esc(m.date||'')} · ${c<1800?'1.':'2.'} poluvrijeme${m.ended?' · završeno':''}</div>
@@ -278,8 +285,8 @@ function renderLive(){const v=$('v-utakmica');const m=S.matches[S.cur];
     <div class="ctrl"><span class="clock num" id="clk">${fmt(c)}</span>
       <button class="${S.run?'':'pri'}" id="bClock">${S.run?'Pauza':'Start'}</button>
       <button id="bOpp">+ Gol protivnika</button><button id="bUndo">Poništi zadnje</button></div></div>
-    ${pl.length?`<div class="grid">${pl.map(p=>{const st=stat(m.events,p.id);const sl=susLeft(m,p.id);const gk=p.pos==='GK';
-      return `<button class="tile${gk?' gk':''}${sl>0?' sus':''}" data-p="${esc(p.id)}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="num">${esc(p.num??p.pos)}</span><span class="nm">${esc(p.name)}</span>
+    ${pl.length?`<div class="grid">${pl.map((p,i)=>{const st=stat(m.events,p.id);const sl=susLeft(m,p.id);const gk=p.pos==='GK';
+      return `${i===0||pl[i-1].pos!==p.pos?`<div class="ghd">${esc(POS[p.pos]||p.pos)}</div>`:''}<button class="tile${gk?' gk':''}${sl>0?' sus':''}" data-p="${esc(p.id)}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="nm">${esc(p.name)}</span>
       <span class="sm">${gk?`Obrane ${st.sv}/${st.sv+st.conc} · ${pct(st.sv,st.sv+st.conc)}`:`Gol ${st.g}/${st.sh}${st.ast?' · Ast '+st.ast:''}${st.two?' · '+st.two+'×2′':''}`}</span></button>`}).join('')}</div>`:'<p class="empty">Nema igrača. Dodaj ih u kartici Momčad.</p>'}
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tijek utakmice</h3><button id="bEnd">${m.ended?'Zatvori':'Završi utakmicu'}</button></div>
     ${m.events.length?`<ul class="log">${[...m.events].reverse().slice(0,40).map(e=>{const p=P(e.pid);return `<li><span class="tm">${fmt(e.t)}</span><span class="tx"><span class="dot" style="background:${COL[e.type]||'var(--muted)'}"></span>${T[e.type]}${e.zone?' · '+esc(e.zone):''}${p?` · ${esc(hn(p)+p.name)}`:''}</span><button class="ghost" data-del="${esc(e.id)}" aria-label="Obriši događaj">✕</button></li>`}).join('')}</ul>`:'<p class="empty">Dodirni igrača za unos gola, promašaja, obrane ili kazne.</p>'}`}
@@ -299,14 +306,14 @@ function setRun(on){const m=S.matches[S.cur];if(!m)return;if(!on&&S.run){m.clock
 /* ---------- team ---------- */
 function renderTeam(){const pv=$('ppos').value;$('ppos').innerHTML=Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   if(pv)$('ppos').value=pv;const pl=[...S.players].sort(byPos);
-  $('plist').innerHTML=pl.length?`<h3>${pl.length} igrača</h3><table class="stack"><thead><tr><th class="r">#</th><th>Ime</th><th>Pozicija</th><th></th></tr></thead><tbody>${pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<tr><td colspan="4" style="padding-top:16px;font-weight:700;color:var(--court2)">${esc(POS[p.pos]||p.pos)} · ${pl.filter(x=>x.pos===p.pos).length}</td></tr>`:''}<tr><td class="r num" style="font-size:20px">${esc(p.num)}</td><td>${esc(p.name)}</td><td>${esc(POS[p.pos]||p.pos)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
+  $('plist').innerHTML=pl.length?`<h3>${pl.length} igrača</h3><table class="stack"><thead><tr><th>Ime</th><th></th></tr></thead><tbody>${pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<tr class="gh"><td colspan="2">${esc(POS[p.pos]||p.pos)} · ${pl.filter(x=>x.pos===p.pos).length}</td></tr>`:''}<tr><td>${esc(p.name)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
    :`<div class="empty"><p>Momčad je prazna. Dodaj igrače gore ili učitaj primjer da odmah isprobaš.</p><button id="bSample">Učitaj primjer momčadi</button></div>`}
 
 /* ---------- stats ---------- */
 function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matches).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   const sel=S.statSel==='all'||!S.matches[S.statSel]?ms:[S.matches[S.statSel]];const evs=sel.flatMap(m=>m.events);
   const tot=sel.reduce((a,m)=>{const s=score(m);a.us+=s.us;a.them+=s.them;return a},{us:0,them:0});const all=stat(evs);
-  const fp=S.players.filter(p=>p.pos!=='GK').map(p=>({p,s:stat(evs,p.id)})).sort((a,b)=>b.s.g-a.s.g||byNum(a.p,b.p));
+  const fp=S.players.filter(p=>p.pos!=='GK').map(p=>({p,s:stat(evs,p.id)})).sort((a,b)=>pc(a.p,b.p)||b.s.g-a.s.g||byNum(a.p,b.p));
   const gks=S.players.filter(p=>p.pos==='GK').map(p=>({p,s:stat(evs,p.id)}));
   const zones=ZONES.map(z=>{const e=evs.filter(x=>x.zone===z&&(x.type==='goal'||x.type==='miss'));return{z,a:e.length,g:e.filter(x=>x.type==='goal').length}});const zmax=Math.max(1,...zones.map(z=>z.a));
   v.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">Statistika</h2>
@@ -317,10 +324,10 @@ function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matche
       <div class="card kpi"><div class="num">${pct(all.sv,all.sv+all.conc)}</div><div class="l">Obrane golmana (${all.sv}/${all.sv+all.conc})</div></div>
       <div class="card kpi"><div class="num">${all.tf}</div><div class="l">Tehničke greške · ${all.two}× isključenje</div></div></div>
     <h3>Šut po zonama</h3><div class="card">${zones.map(z=>`<div class="bar"><span>${z.z}</span><div class="tr"><div class="att" style="width:${z.a/zmax*100}%"></div><div class="gl" style="width:${z.g/zmax*100}%"></div></div><span class="v">${z.g}/${z.a} · ${pct(z.g,z.a)}</span></div>`).join('')}<p class="note">Tamno: golovi · svijetlo: svi pokušaji</p></div>
-    <h3>Igrači</h3><div class="scroll"><table><thead><tr><th class="r">#</th><th>Igrač</th><th class="r">Gol/šut</th><th class="r">%</th><th class="r">7 m</th><th class="r">Ast</th><th class="r">TG</th><th class="r hide-s">UL</th><th class="r">2′</th></tr></thead><tbody>
-    ${fp.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.g}/${s.sh}</td><td class="r">${pct(s.g,s.sh)}</td><td class="r">${s.g7}/${s.s7}</td><td class="r">${s.ast}</td><td class="r">${s.tf}</td><td class="r hide-s">${s.st}</td><td class="r">${s.two}</td></tr>`).join('')}</tbody></table></div>
-    <h3>Golmani</h3><div class="scroll"><table><thead><tr><th class="r">#</th><th>Golman</th><th class="r">Obrane</th><th class="r">Primljeni</th><th class="r">%</th></tr></thead><tbody>
-    ${gks.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.sv}</td><td class="r">${s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Igrači</h3><div class="scroll"><table><thead><tr><th>Igrač</th><th class="r">Gol/šut</th><th class="r">%</th><th class="r">7 m</th><th class="r">Ast</th><th class="r">TG</th><th class="r hide-s">UL</th><th class="r">2′</th></tr></thead><tbody>
+    ${fp.map(({p,s},i)=>`${ghr(fp,i,8,x=>x.p)}<tr><td>${esc(p.name)}</td><td class="r">${s.g}/${s.sh}</td><td class="r">${pct(s.g,s.sh)}</td><td class="r">${s.g7}/${s.s7}</td><td class="r">${s.ast}</td><td class="r">${s.tf}</td><td class="r hide-s">${s.st}</td><td class="r">${s.two}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Golmani</h3><div class="scroll"><table><thead><tr><th>Golman</th><th class="r">Obrane</th><th class="r">Primljeni</th><th class="r">%</th></tr></thead><tbody>
+    ${gks.map(({p,s})=>`<tr><td>${esc(p.name)}</td><td class="r">${s.sv}</td><td class="r">${s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table></div>
     <h3>Obrane po zonama</h3><div class="scroll"><table><thead><tr><th>Golman</th>${ZONES.map(z=>`<th class="r">${z}</th>`).join('')}</tr></thead><tbody>
     ${gks.concat([{p:null}]).map(({p})=>{const e=evs.filter(x=>(p?x.pid===p.id:gks.some(g=>g.p.id===x.pid))&&(x.type==='save'||x.type==='conc'));
       return `<tr${p?'':' style="font-weight:700"'}><td>${p?esc(hn(p)+p.name):'Ukupno'}</td>${ZONES.map(z=>{const ez=e.filter(x=>x.zone===z);const sv=ez.filter(x=>x.type==='save').length;
@@ -404,8 +411,8 @@ const load=t=>(+t.dur||0)*(+t.rpe||0);
 function monday(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}
 function renderTr(){
   if(!$('ttype').options.length){$('ttype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');for(let i=1;i<=10;i++)$('trpe').insertAdjacentHTML('beforeend',`<option>${i}</option>`);$('tdate').value=new Date().toISOString().slice(0,10)}
-  const pl=[...S.players].sort(byNum);if(!S.trAtt)S.trAtt=new Set(pl.map(p=>p.id));
-  $('tatt').innerHTML=pl.map(p=>`<button type="button" aria-pressed="${S.trAtt.has(p.id)}" data-att="${esc(p.id)}">${esc(hn(p).replace('#','')+sur(p))}</button>`).join('');
+  const pl=[...S.players].sort(byPos);if(!S.trAtt)S.trAtt=new Set(pl.map(p=>p.id));
+  $('tatt').innerHTML=pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<span class="chiph">${esc(POS[p.pos]||p.pos)}</span>`:''}<button type="button" aria-pressed="${S.trAtt.has(p.id)}" data-att="${esc(p.id)}">${esc(sur(p))}</button>`).join('');
   $('tattN').textContent=pl.length?`Prisutni: ${pl.filter(p=>S.trAtt.has(p.id)).length} od ${pl.length}`:'Dodaj igrače u kartici Momčad za evidenciju dolazaka.';
   const tr=[...S.tr].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(!tr.length){$('tlist').innerHTML='<p class="empty">Još nema upisanih treninga.</p>';return}
@@ -421,7 +428,7 @@ function renderTr(){
     <div class="card kpi"><div class="num">${avgAtt}</div><div class="l">Prosječna prisutnost (svi treninzi)</div></div></div>
     ${byT.length?`<h3>Po tipu treninga</h3><div class="card">${byT.map(x=>`<div class="bar" style="grid-template-columns:minmax(0,150px) minmax(0,1fr) 100px"><span>${TT[x.k][0]}</span><div class="tr"><div class="gl" style="width:${x.m/tmax*100}%;background:${TT[x.k][1]}"></div></div><span class="v">${x.n}× · ${x.m} min</span></div>`).join('')}</div>`:''}
     <h3>Tjedno opterećenje</h3><div class="card">${wl.map(x=>`<div class="bar" style="grid-template-columns:64px minmax(0,1fr) 120px"><span class="note">${dmy(x.w).slice(0,6)}</span><div class="tr"><div class="gl" style="width:${x.l/wmax*100}%;background:var(--or)"></div></div><span class="v">${x.n?(x.l||'bez RPE')+' · '+x.n+'×':'–'}</span></div>`).join('')}<p class="note">Tjedan počinje ponedjeljkom. Broj = zbroj RPE × minute; treninzi bez RPE-a se ne broje u opterećenje.</p></div>
-    ${pl.length?`<h3>Dolaznost</h3><div class="scroll"><table><thead><tr><th class="r">#</th><th>Igrač</th><th class="r">Dolasci</th><th class="r">%</th></tr></thead><tbody>${att.sort((a,b)=>b.n-a.n||byNum(a.p,b.p)).map(({p,n})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${n}/${tr.length}</td><td class="r">${pct(n,tr.length)}</td></tr>`).join('')}</tbody></table></div>`:''}
+    ${pl.length?`<h3>Dolaznost</h3><div class="scroll"><table><thead><tr><th>Igrač</th><th class="r">Dolasci</th><th class="r">%</th></tr></thead><tbody>${att.sort((a,b)=>pc(a.p,b.p)||b.n-a.n||byNum(a.p,b.p)).map(({p,n},i,arr)=>`${ghr(arr,i,3,x=>x.p)}<tr><td>${esc(p.name)}</td><td class="r">${n}/${tr.length}</td><td class="r">${pct(n,tr.length)}</td></tr>`).join('')}</tbody></table></div>`:''}
     <h3>Svi treninzi</h3><ul class="log">${tr.map(t=>`<li><span class="tm">${esc(dmy(t.date).slice(0,6))}</span><span class="tx"><span class="dot" style="background:${(TT[t.type]||['','#888'])[1]}"></span><b>${esc((TT[t.type]||[t.type])[0])}</b> · ${esc(t.dur)} min${t.rpe?' · RPE '+esc(t.rpe):''} · ${(t.present||[]).length} igrača${t.note?`<br><span class="note">${esc(t.note)}</span>`:''}</span><button data-tedit="${esc(t.id)}">Uredi</button><button class="ghost" data-tdel="${esc(t.id)}">${S.delAsk===t.id?'Sigurno?':'Obriši'}</button></li>`).join('')}</ul>`}
 function trReset(){S.trEdit=null;S.trAtt=null;$('tform').reset();$('tdate').value=new Date().toISOString().slice(0,10);$('tdur').value=90;$('tsubmit').textContent='Spremi trening';$('tcancel').hidden=true}
 
@@ -434,12 +441,12 @@ function series(pid,k){return S.fit.filter(e=>e.pid===pid&&e.v[k]!=null).sort((a
 function delta(m,s){if(s.length<2)return '';const d=s[s.length-1].v-s[s.length-2].v;if(!d)return '<span class="dl neu">=</span>';
   const cls=m.d===0?'neu':(d*m.d>0?'up':'dn');return `<span class="dl ${cls}">${d>0?'▲':'▼'}${m.beep?'':' '+nf(Math.abs(d))}</span>`}
 const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
-function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const pl=[...S.players].sort(byNum);
-  sel.innerHTML='<option value="">Odaberi igrača…</option>'+pl.map(p=>`<option value="${esc(p.id)}">${esc(hn(p)+p.name)}</option>`).join('');sel.value=P(cur)?cur:'';
+function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const pl=[...S.players].sort(byPos);
+  sel.innerHTML='<option value="">Odaberi igrača…</option>'+optG(pl,p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`);sel.value=P(cur)?cur:'';
   if(!$('ffields').children.length){$('ffields').innerHTML=MET.map(m=>`<label>${m.l} (${m.u})<input inputmode="${m.beep?'text':'decimal'}" data-m="${m.k}" autocomplete="off"${m.beep?' placeholder="npr. 11/5"':''}></label>`).join('');$('fdate').value=new Date().toISOString().slice(0,10)}
   if(!pl.length){$('flist').innerHTML='<p class="empty">Prvo dodaj igrače u kartici Momčad.</p>';return}
-  const rows=pl.map(p=>{const ss=MET.map(m=>series(p.id,m.k));const last=ss.map(s=>s.length?s[s.length-1].v:null);
-    return `<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td>${MET.map((m,i)=>`<td class="r">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
+  const rows=pl.map((p,i)=>{const ss=MET.map(m=>series(p.id,m.k));const last=ss.map(s=>s.length?s[s.length-1].v:null);
+    return `${ghr(pl,i,MET.length+2)}<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td>${esc(p.name)}</td>${MET.map((m,i)=>`<td class="r">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
   let det='';const p=P(S.fitSel);
   if(p){const ents=S.fit.filter(e=>e.pid===p.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     det=`<h3 id="fdet">${esc(hn(p)+p.name)} · ${esc(POS[p.pos]||'')}</h3>${ents.length?`<div class="sparks">${MET.map(m=>{const s=series(p.id,m.k);if(!s.length)return '';
@@ -449,7 +456,7 @@ function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const
     <div class="scroll"><table><thead><tr><th>Datum</th>${MET.map(m=>`<th class="r">${m.l}</th>`).join('')}<th></th></tr></thead><tbody>${ents.map(e=>`<tr><td style="white-space:nowrap">${esc((e.date||'').split('-').reverse().join('.'))}</td>${MET.map(m=>`<td class="r">${fv(m,e.v[m.k])}</td>`).join('')}<td class="r"><button class="ghost" data-fdel="${esc(e.id)}">${S.delAsk===e.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table></div>`
     :'<p class="empty">Za ovog igrača još nema mjerenja.</p>'}`}
   $('flist').innerHTML=`<h3>Pregled momčadi</h3><p class="note">Zadnje izmjereno. Strelica: promjena od prethodnog mjerenja, zeleno je napredak. Dodirni igrača za povijest.</p>
-    <div class="scroll"><table><thead><tr><th class="r">#</th><th>Igrač</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}<th class="r">BMI</th></tr></thead><tbody>${rows}</tbody></table></div>${det}`}
+    <div class="scroll"><table><thead><tr><th>Igrač</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}<th class="r">BMI</th></tr></thead><tbody>${rows}</tbody></table></div>${det}`}
 
 /* ---------- routing & events ---------- */
 function view(){const h=(location.hash||'#utakmica').slice(1);const V=['utakmica','momcad','statistika','taktika','treninzi','kondicija'];const name=V.includes(h)?h:'utakmica';
@@ -457,8 +464,8 @@ function view(){const h=(location.hash||'#utakmica').slice(1);const V=['utakmica
 function render(){renderLive();renderTeam();renderStats();renderFit();renderTr();renderTac();lsSave()}
 window.addEventListener('hashchange',view);
 document.addEventListener('submit',ev=>{ev.preventDefault();
-  if(ev.target.id==='pform'){const num=$('pnum').value?+$('pnum').value:null,name=$('pname').value.trim(),pos=$('ppos').value;if(!name)return;
-    if(S.editId){const p=P(S.editId);if(p)Object.assign(p,{num,name,pos});S.editId=null;$('psubmit').textContent='Dodaj'}else S.players.push({id:uid(),num,name,pos});
+  if(ev.target.id==='pform'){const name=$('pname').value.trim(),pos=$('ppos').value;if(!name)return;
+    if(S.editId){const p=P(S.editId);if(p)Object.assign(p,{name,pos});S.editId=null;$('psubmit').textContent='Dodaj'}else S.players.push({id:uid(),name,pos});
     const keep=pos;ev.target.reset();savePlayers();render();$('ppos').value=keep;$('pname').focus()}
   if(ev.target.id==='tform'){const dur=parseInt($('tdur').value,10);if(!(dur>0))return toast('Upiši trajanje u minutama');
     const t={id:S.trEdit||uid(),date:$('tdate').value,type:$('ttype').value,dur,rpe:$('trpe').value?+$('trpe').value:null,note:$('tnote').value.trim(),present:[...S.trAtt||[]].filter(id=>P(id))};
@@ -482,7 +489,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.tdel){if(S.delAsk!==d.tdel){S.delAsk=d.tdel;renderTr();return}S.tr=S.tr.filter(t=>t.id!==d.tdel);S.delAsk=null;saveTr();render();return}
   if(d.del)return delEvent(d.del);
   if(d.open){S.cur=d.open;S.run=false;location.hash='#utakmica';render();return}
-  if(d.edit){const p=P(d.edit);S.editId=p.id;$('pnum').value=p.num??'';$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
+  if(d.edit){const p=P(d.edit);S.editId=p.id;$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
   if(d.pdel){if(S.delAsk!==d.pdel){S.delAsk=d.pdel;renderTeam();return}S.players=S.players.filter(p=>p.id!==d.pdel);S.delAsk=null;savePlayers();render();return}
   if(d.mdel){if(S.delAsk!==d.mdel){S.delAsk=d.mdel;renderStats();return}delete S.matches[d.mdel];if(S.cur===d.mdel)S.cur=null;S.delAsk=null;queue('m:'+d.mdel,'matches/'+d.mdel,null);render();return}
   switch(b.id){
@@ -490,7 +497,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'bOpp':return addEvent('opp');
     case 'bUndo':{const m=S.matches[S.cur];const e=m&&m.events[m.events.length-1];if(e)delEvent(e.id);return}
     case 'bEnd':{const m=S.matches[S.cur];if(!m)return;if(!m.ended){if(S.run)setRun(false);m.ended=true;saveMatch(m)}S.cur=null;render();return}
-    case 'bSample':S.players=SAMPLE.map(([num,name,pos])=>({id:uid(),num,name,pos}));savePlayers();render();return;
+    case 'bSample':S.players=SAMPLE.map(([name,pos])=>({id:uid(),name,pos}));savePlayers();render();return;
     case 'tacNew':return newPlay();
     case 'tacSample':return newPlay(true);
     case 'tacBack':S.tanim=0;S.tp=null;S.delAsk=null;renderTac();return;
