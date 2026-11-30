@@ -311,7 +311,7 @@ const PCAT={nap:'Napad – polaz',kon:'Kontranapad',vise:'Igrač više',manje:'I
 const DEF={'6:0':[[30,18],[56,50],[85,66],[115,66],[144,50],[170,18]],'5:1':[[30,18],[60,54],[100,67],[140,54],[170,18],[100,104]],'3:2:1':[[34,36],[100,66],[166,36],[64,92],[136,92],[100,118]],'4:2':[[30,18],[78,65],[122,65],[170,18],[70,100],[130,100]]};
 const ALAB=['LK','LV','SV','DV','DK','PIV'];
 const APOS=[[14,24],[48,112],[100,128],[152,112],[186,24],[100,74]];
-const TT={teh:['Tehnika','#1fa36b'],tak:['Taktika','#1259c3'],sna:['Snaga','#e0362c'],izd:['Izdržljivost','#ff7a1a'],brz:['Brzina / agilnost','#f5b800'],gol:['Golmanski','#7b4fd6'],kom:['Kombinirani','#0aa3b5'],reg:['Regeneracija','#8a94a8'],utk:['Prijateljska utakmica','#c2185b']};
+const TT={teh:['Tehnika','#1fa36b'],tak:['Taktika','#1259c3'],sna:['Snaga','#e0362c'],izd:['Izdržljivost','#ff7a1a'],brz:['Brzina / agilnost','#f5b800'],gol:['Golmanski','#7b4fd6'],kom:['Kombinirani','#0aa3b5'],reg:['Regeneracija','#8a94a8'],utk:['Prijateljska utakmica (stari unos)','#c2185b']};
 const MET=[{k:'h',l:'Visina',u:'cm',d:0},{k:'w',l:'Težina',u:'kg',d:0},{k:'fat',l:'Masno tkivo',u:'%',d:-1},{k:'s20',l:'Sprint 20 m',u:'s',d:-1},{k:'s30',l:'Sprint 30 m',u:'s',d:-1},{k:'cmj',l:'Skok (CMJ)',u:'cm',d:1},{k:'beep',l:'Beep test',u:'razina/dionica',d:1,beep:1},{k:'yoyo',l:'Yo-yo IR1',u:'m',d:1},{k:'lj',l:'Skok u dalj',u:'cm',d:1},{k:'tt',l:'T-test agilnost',u:'s',d:-1},{k:'bp',l:'Bench 1RM',u:'kg',d:1},{k:'sq',l:'Čučanj 1RM',u:'kg',d:1}];
 const S={hrs:null,clubs:{},calM:null,calSel:null,inj:[],drills:[],cal:[],prof:null,sh:null,rep:null,trD:null,trPl:null,trP:{},trCal:null,calView:'up',drEdit:null,plays:[],tp:null,tf:0,tm:'move',tdrag:null,tanim:0,tr:[],trAtt:null,trEdit:null,fit:[],fitSel:null,players:[],matches:{},cur:null,run:false,tick0:0,mode:'local',editId:null,statSel:'all',delAsk:null};
 const $=id=>document.getElementById(id);
@@ -544,7 +544,7 @@ const dmy=d=>(d||'').split('-').reverse().join('.');
 const load=t=>(+t.dur||0)*(+t.rpe||0);
 function monday(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return d.toISOString().slice(0,10)}
 function renderTr(){
-  if(!$('ttype').options.length){$('ttype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');for(let i=1;i<=10;i++)$('trpe').insertAdjacentHTML('beforeend',`<option>${i}</option>`);$('tdate').value=new Date().toISOString().slice(0,10)}
+  if(!$('ttype').options.length){$('ttype').innerHTML=Object.entries(TT).filter(([k])=>k!=='utk').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');for(let i=1;i<=10;i++)$('trpe').insertAdjacentHTML('beforeend',`<option>${i}</option>`);$('tdate').value=new Date().toISOString().slice(0,10)}
   const pl=[...S.players].sort(byPos);if(!S.trAtt)S.trAtt=new Set(pl.filter(p=>!away(p.id)).map(p=>p.id));if(!S.trD)S.trD=new Set();if(!S.trPl)S.trPl=new Set();
   {const ds=[...S.drills].sort((a,b)=>a.name.localeCompare(b.name,'hr'));const ps=[...S.plays].sort((a,b)=>(a.name||'').localeCompare(b.name||'','hr'));
    $('tcont').innerHTML=(ds.length?'<span class="chiph">Vježbe</span>'+ds.map(d=>`<button type="button" aria-pressed="${S.trD.has(d.id)}" data-trd="${esc(d.id)}">${esc(d.name)}</button>`).join(''):'<span class="note">Vježbe dodaješ u Biblioteci vježbi ispod.</span>')
@@ -700,7 +700,7 @@ function loadTable(){const pl=[...S.players].sort(byPos).map(p=>({p,L:acwr(p.id)
   <p class="note">Opterećenje = minute × RPE (treninzi na kojima je bio + odigrane minute na utakmicama). Omjer = zadnjih 7 dana / prosječni tjedan zadnja 4 tjedna; iznad 1,5 je povećan rizik od ozljede, 0,8–1,3 je sigurno.</p>`}
 
 /* ---------- drills ---------- */
-function renderDrills(){if(!$('dtype').options.length)$('dtype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function renderDrills(){if(!$('dtype').options.length)$('dtype').innerHTML=Object.entries(TT).filter(([k])=>k!=='utk').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
   const ds=[...S.drills].sort((a,b)=>Object.keys(TT).indexOf(a.type)-Object.keys(TT).indexOf(b.type)||a.name.localeCompare(b.name,'hr'));
   $('dlist').innerHTML=ds.length?`<ul class="log" style="margin-top:12px">${ds.map(d=>{const n=S.tr.filter(t=>(t.drills||[]).includes(d.id)).length;return `<li><span class="tx"><span class="dot" style="background:${(TT[d.type]||['','#888'])[1]}"></span><b>${esc(d.name)}</b> · ${esc((TT[d.type]||[''])[0])} · ${esc(d.dur||'?')} min${n?` · ${n}× na treningu`:''}${d.desc?`<br><span class="note">${esc(d.desc)}</span>`:''}</span><button data-dedit="${esc(d.id)}">Uredi</button><button class="ghost" data-ddel="${esc(d.id)}">${S.delAsk===d.id?'Sigurno?':'Obriši'}</button></li>`}).join('')}</ul>`:'<p class="empty">Još nema vježbi. Dodaj vježbe koje često koristiš pa ih jednim dodirom dodaješ u trening.</p>'}
 function drReset(){S.drEdit=null;$('dform').reset();$('ddur').value=15;$('dsubmit').textContent='Dodaj vježbu';$('dcancel').hidden=true}
@@ -786,7 +786,7 @@ function hrsTable(){const H=S.hrs;if(!H||!(H.ljestvica||[]).length)return '';con
   return `<h3>Ljestvica · ${esc(H.natjecanje.naziv)}</h3><div class="scroll"><table class="lt"><thead><tr><th class="r">#</th><th>Klub</th><th class="r">U</th><th class="r">P</th><th class="r">N</th><th class="r">I</th><th class="r hide-s">Golovi</th><th class="r">+/-</th><th class="r">B</th></tr></thead><tbody>
     ${H.ljestvica.map(r=>`<tr${r.id===H.klub.id?' class="us"':''}><td class="r">${esc(r.poz)}.</td><td><span class="lclub">${crest(r.club,24)}${esc(r.club)}</span></td><td class="r">${esc(r.u)}</td><td class="r">${esc(r.p)}</td><td class="r">${esc(r.n)}</td><td class="r">${esc(r.i)}</td><td class="r hide-s">${esc(r.gf)}:${esc(r.ga)}</td><td class="r">${r.gf-r.ga>0?'+':''}${esc(r.gf-r.ga)}</td><td class="r"><b>${esc(r.b)}</b></td></tr>`).join('')}</tbody></table></div>
     <p class="note">Izvor: Hrvatski rukometni savez (hrs.hr)${up&&!isNaN(up)?' · ažurirano '+up.toLocaleString('hr-HR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}. Raspored i rezultati osvježavaju se sami nekoliko puta dnevno.</p>`}
-function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('cdate').value=today()}
+function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.entries(TT).filter(([k])=>k!=='utk').map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('cdate').value=today()}
   const t=today();if(!S.calM)S.calM=t.slice(0,7);const all=calItems();const byDay={};for(const x of all)(byDay[x.date]=byDay[x.date]||[]).push(x);
   const [Y,M]=S.calM.split('-').map(Number);const first=new Date(Y,M-1,1,12);const start=addDays(`${Y}-${String(M).padStart(2,'0')}-01`,-((first.getDay()+6)%7));
   const cells=[];for(let i=0;i<42;i++){const ds=addDays(start,i);if(i>=35&&ds.slice(0,7)!==S.calM)break;cells.push(ds)}
