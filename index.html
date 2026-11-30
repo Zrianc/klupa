@@ -28,7 +28,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 button.pri{background:var(--or);border-color:var(--or);color:#1a0d00}
 button.ghost{background:transparent}
 input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 12px;font-size:16px;width:100%}
-.top{position:sticky;top:0;z-index:5;background:var(--court);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(4vw,12px);flex-wrap:wrap}
+.top{position:sticky;top:0;z-index:5;background:var(--court);color:#fff;display:flex;align-items:center;gap:12px;padding:8px max(var(--px),calc((100% - var(--mw))/2 + var(--px)));flex-wrap:wrap}
 .top h1{font-size:26px;letter-spacing:.5px}.top h1 b{color:var(--or)}
 .tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
 .tabs a{color:#fff;text-decoration:none;padding:10px 14px;border-radius:10px;font-weight:600;min-height:44px;display:flex;align-items:center}
@@ -36,7 +36,8 @@ input,select{min-height:44px;border-radius:10px;border:1px solid var(--line);bac
 .status{font-size:13px;opacity:.8;min-width:0}
 .stbar{width:100%;order:3;display:flex;align-items:center;justify-content:space-between;gap:8px}
 .hdrOut{flex:none;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:8px;padding:4px 10px;font-size:13px;min-height:0}
-main{max-width:1100px;margin:0 auto;padding:18px max(4vw,12px) 80px}
+:root{--mw:1100px;--px:max(4vw,12px)}
+main{max-width:var(--mw);margin:0 auto;padding:18px var(--px) 80px}
 section[hidden]{display:none}
 .board{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--court2),var(--court));color:#fff;border-radius:18px;padding:18px 20px 16px;margin-bottom:14px}
 .board svg.court{position:absolute;right:-40px;top:-10px;height:130%;opacity:.28;pointer-events:none}
@@ -95,11 +96,11 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* ---------- responsive layout: bottom bar on phones and tablets, tabs in the header on computers ---------- */
 .tabs a{gap:8px}.tabs .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;opacity:.9}
-@media(min-width:1400px){main{max-width:1240px}}
+@media(min-width:1400px){:root{--mw:1240px}}
 @media(max-width:1100px) and (min-width:901px){.tabs a{padding:10px 10px}.tabs .ic{display:none}}
 .bar .gl{background:light-dark(var(--court2),#4d8dff)}.bar .att{background:light-dark(#b9c8e6,#2a4a86)}
 @media(max-width:900px){
-  .top{padding:8px 12px 6px;gap:6px 10px}.top h1{font-size:22px}.brand small{font-size:13px}#brandCrest img{width:28px;height:28px}
+  .top{padding:8px var(--px) 6px;gap:6px 10px}.top h1{font-size:22px}.brand small{font-size:13px}#brandCrest img{width:28px;height:28px}
   .stbar{order:2;width:auto;flex:1;justify-content:flex-end}.status{font-size:12px;text-align:right;line-height:1.25}
   .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;width:auto;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;overflow:visible;
     background:light-dark(#fff,#0d1628);border-top:1px solid var(--line);padding:4px 2px max(4px,env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(8,16,31,.12)}
@@ -108,7 +109,7 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
   .tabs .ic{width:24px;height:24px}
   .tabs a.on{background:transparent;box-shadow:none;color:light-dark(var(--court2),#7fb0ff)}.tabs a.on .ic{stroke-width:2.4}
   .tabs a.on::before{content:"";position:absolute;top:0;width:28px;height:3px;border-radius:0 0 3px 3px;background:var(--or)}.tabs a{position:relative}
-  main{padding:14px 12px calc(96px + env(safe-area-inset-bottom))}
+  :root{--px:12px}main{padding:14px var(--px) calc(96px + env(safe-area-inset-bottom))}
   #toast{bottom:calc(76px + env(safe-area-inset-bottom))}
   h2{font-size:26px}
   .hnext{flex-wrap:wrap}.hnext>div{flex:1 1 180px}.hnext>button{flex:1 1 100%}
@@ -203,8 +204,9 @@ td.bad{color:var(--red);font-weight:700}.spark.badc{border-color:var(--red);bord
 .mvp{margin:12px 0;border-left:6px solid var(--or)}.mvp b{font-size:20px}
 .sitb{background:var(--or);color:#1a0d00;border-radius:6px;padding:0 6px}
 #login{position:fixed;inset:0;z-index:40;background:var(--bg);display:grid;place-items:center;padding:16px;overflow:auto}
-.lgin{width:min(420px,100%);display:grid;gap:10px}.lgf{display:grid;gap:8px}.lgf label{font-size:13px;color:var(--muted);display:grid;gap:4px}
-.or{text-align:center;color:var(--muted);font-size:13px;margin:6px 0}#lgCrest img{width:52px;height:52px}
+.lgin{width:min(420px,100%);display:grid;gap:10px;padding:24px}.lghead{display:grid;justify-items:center;text-align:center;gap:4px;margin-bottom:6px}.lghead h2{font-size:34px}.lgc{text-align:center}#lgMsg:empty{display:none}
+.lg2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.lg2 button{padding:0 6px;font-size:14px;white-space:nowrap}#lgForms{display:grid;gap:10px}#lgForms>.or{margin:0}#lgNo{text-align:center}.lgf{display:grid;gap:8px}.lgf label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.or{text-align:center;color:var(--muted);font-size:13px;margin:6px 0}#lgCrest img{width:64px;height:64px}
 .acc{margin-bottom:14px}
 .up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--muted)}
 .dl{font-size:12px;display:block;white-space:nowrap}
@@ -337,15 +339,15 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
 <marker id="m-pass" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ffd23f"/></marker>
 <marker id="m-shot" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5a4f"/></marker></defs></svg>
 <div id="sheet" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="row" style="margin:0;justify-content:space-between"><h2 id="shTitle" style="margin:0"></h2><button class="ghost" id="shClose" aria-label="Zatvori">✕</button></div><div class="note" id="shSub"></div><div class="acts" id="shActs"></div></div></div>
-<div id="login" hidden><div class="lgin card"><div class="row" style="margin:0;gap:12px"><span id="lgCrest"></span><div><h2 style="margin:0">Klupa</h2><div class="note">GRK Varaždin</div></div></div>
-  <div id="lgForms"><p class="note">Prijavi se da vidiš i upisuješ podatke kluba.</p>
+<div id="login" hidden><div class="lgin card"><div class="lghead"><span id="lgCrest"></span><h2 style="margin:0">Klupa</h2><div class="note">GRK Varaždin</div></div>
+  <div id="lgForms"><p class="note lgc" style="margin:0 0 10px">Prijavi se da vidiš i upisuješ podatke kluba.</p>
     <button class="pri" id="lgGoogle" style="width:100%">Prijava Google računom</button>
     <div class="or">ili e-mailom</div>
     <form id="lgForm" class="lgf"><label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label><label>Lozinka<input id="lgPass" type="password" autocomplete="current-password" minlength="6"></label><button class="pri" type="submit">Prijava</button></form>
-    <div class="row"><button class="ghost" id="lgReg">Nova registracija</button><button class="ghost" id="lgReset">Zaboravljena lozinka</button></div></div>
+    <div class="lg2"><button class="ghost" id="lgReg">Nova registracija</button><button class="ghost" id="lgReset">Zaboravljena lozinka</button></div></div>
   <div id="lgNo" hidden><p id="lgNoTxt"></p><button id="lgOut2">Odjava / drugi račun</button></div>
-  <div class="or">ili</div><button class="ghost" id="lgGuest" style="width:100%">Pogledaj kao gost</button><p class="note" style="margin-top:4px">Probna momčad da vidiš kako Klupa radi. Podaci kluba se ne vide i ništa se ne sprema.</p>
-  <p class="note" id="lgMsg" role="status"></p></div></div>
+  <div class="or">ili</div><button class="ghost" id="lgGuest" style="width:100%">Pogledaj kao gost</button><p class="note lgc" style="margin:0">Probna momčad da vidiš kako Klupa radi. Podaci kluba se ne vide i ništa se ne sprema.</p>
+  <p class="note lgc" id="lgMsg" role="status" style="margin:0"></p></div></div>
 <div id="toast" hidden><span id="tText"></span><button id="tUndo">Poništi</button></div>
 <script>
 {
