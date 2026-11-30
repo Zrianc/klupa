@@ -4,6 +4,9 @@ name: HRS istraga USP
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -22,8 +25,8 @@ jobs:
             f=$(echo "$u" | tr '/:' '__'); curl -sL -A "$UA" "$u" -o "$f.txt"; echo "$u -> $(wc -c < "$f.txt") B"
           done
           ls -la
-      - uses: actions/upload-artifact@v4
-        with:
-          name: hrs-istraga
-          path: p/
-          retention-days: 1
+      - name: Spremi u granu istraga
+        run: |
+          cd p && git init -q && git checkout -q -b istraga && git add -A
+          git -c user.name=bot -c user.email=bot@example.com commit -q -m istraga
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" istraga
