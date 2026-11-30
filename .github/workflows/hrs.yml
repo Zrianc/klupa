@@ -1,0 +1,36 @@
+# Preuzimanje rasporeda, rezultata i ljestvice GRK Varaždina s HRS-a u hrs.json.
+# Svaka 3 sata, a vikendom navečer (kad se igra) svaki sat. Može se pokrenuti i ručno (Actions → Run workflow).
+name: HRS podaci
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+    - cron: "47 17-22 * * 5,6,0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hrs
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preuzmi podatke s HRS-a
+        run: node scripts/hrs-sync.mjs hrs.json
+      - name: Spremi promjene
+        run: |
+          if [ -n "$(git status --porcelain -- hrs.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add hrs.json
+            git commit -m "HRS: automatsko ažuriranje rasporeda, rezultata i ljestvice"
+            git push
+          fi
