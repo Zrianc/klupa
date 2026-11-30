@@ -315,6 +315,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
     <form id="lgForm" class="lgf"><label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label><label>Lozinka<input id="lgPass" type="password" autocomplete="current-password" minlength="6"></label><button class="pri" type="submit">Prijava</button></form>
     <div class="row"><button class="ghost" id="lgReg">Nova registracija</button><button class="ghost" id="lgReset">Zaboravljena lozinka</button></div></div>
   <div id="lgNo" hidden><p id="lgNoTxt"></p><button id="lgOut2">Odjava / drugi račun</button></div>
+  <div class="or">ili</div><button class="ghost" id="lgGuest" style="width:100%">Pogledaj kao gost</button><p class="note" style="margin-top:4px">Probna momčad da vidiš kako Klupa radi. Podaci kluba se ne vide i ništa se ne sprema.</p>
   <p class="note" id="lgMsg" role="status"></p></div></div>
 <div id="toast" hidden><span id="tText"></span><button id="tUndo">Poništi</button></div>
 <script>
@@ -357,7 +358,7 @@ const clock=()=>{const m=S.matches[S.cur];if(!m)return 0;return Math.min(3600,(m
 
 /* ---------- storage: cloud db when available, otherwise this browser ---------- */
 let db=null;const pend={},busy={};const tm={};
-function lsSave(){try{localStorage.setItem('klupa:v1',JSON.stringify({clubs:S.clubs,inj:S.inj,drills:S.drills,cal:S.cal,plays:S.plays,tr:S.tr,fit:S.fit,players:S.players,matches:S.matches,cur:S.cur}))}catch(e){}}
+function lsSave(){if(S.mode==='guest')return;try{localStorage.setItem('klupa:v1',JSON.stringify({clubs:S.clubs,inj:S.inj,drills:S.drills,cal:S.cal,plays:S.plays,tr:S.tr,fit:S.fit,players:S.players,matches:S.matches,cur:S.cur}))}catch(e){}}
 function lsLoad(){try{const d=JSON.parse(localStorage.getItem('klupa:v1')||'null');if(d){S.players=d.players||[];S.fit=d.fit||[];S.tr=d.tr||[];S.plays=d.plays||[];S.inj=d.inj||[];S.clubs=d.clubs||{};S.drills=d.drills||[];S.cal=d.cal||[];S.matches=d.matches||{};S.cur=d.cur||null}}catch(e){}}
 function queue(key,path,data){lsSave();if(!db)return;pend[key]={path,data};clearTimeout(tm[key]);tm[key]=setTimeout(()=>flush(key),350)}
 async function flush(key){if(busy[key]||!pend[key])return;const p=pend[key];delete pend[key];busy[key]=1;
@@ -371,7 +372,7 @@ const saveCal=()=>queue('cal','team/calendar',{list:S.cal});
 const saveTr=()=>queue('tr','team/trainings',{list:S.tr});
 const saveFit=()=>queue('fit','team/fitness',{entries:S.fit});
 const saveMatch=m=>queue('m:'+m.id,'matches/'+m.id,m);
-function status(msg){$('status').textContent=msg||(S.mode==='fb'?'Spremljeno u oblak kluba · radi i bez interneta':S.mode==='db'?'Spremljeno u oblak · dostupno na svim tvojim uređajima':'Spremljeno lokalno na ovom uređaju')}
+function status(msg){$('status').textContent=msg||(S.mode==='guest'?'Gost · probni podaci, ništa se ne sprema':S.mode==='fb'?'Spremljeno u oblak kluba · radi i bez interneta':S.mode==='db'?'Spremljeno u oblak · dostupno na svim tvojim uređajima':'Spremljeno lokalno na ovom uređaju')}
 
 /* ---------- player stats ---------- */
 function stat(evs,pid){const o={g:0,sh:0,g7:0,s7:0,ast:0,tf:0,st:0,two:0,yel:0,red:0,sv:0,conc:0,blk:0,s7w:0,s7c:0};
@@ -1013,6 +1014,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
       for(const id of ids)queue('m:'+id,'matches/'+id,null);S.matches={};S.cur=null;S.rep=null;S.statSel='all';
       let ch=false;for(const c of S.cal)if(c.doneId&&ids.includes(c.doneId)){delete c.doneId;ch=true}if(ch)saveCal();render();toast(`Obrisano utakmica: ${ids.length}`);return}
     case 'lgGoogle':return fbGoogle();
+    case 'lgGuest':return fbGuestRes&&fbGuestRes();
+    case 'gstOut':return fbAuth?fbAuth.signOut().then(()=>location.reload()):location.reload();
     case 'lgReg':return fbEmail('reg');
     case 'lgReset':return fbEmail('reset');
     case 'lgOut2':case 'fbOut':return fbAuth&&fbAuth.signOut().then(()=>location.reload());
@@ -1074,12 +1077,13 @@ async function fbJoin(u){const email=(u.email||'').toLowerCase();
   if(email&&u.emailVerified){try{const inv=await clubDoc('invites/'+email).get();if(inv.exists){await clubDoc('members/'+u.uid).set({role:inv.data().role,email,name:u.displayName||email,since:new Date().toISOString()});S.role=inv.data().role;S.owner=false;return true}}catch(e){}}
   try{await clubDoc().set({name:CLUB.name,ownerUid:u.uid,ownerEmail:email,created:new Date().toISOString()});S.role='trener';S.owner=true;return true}catch(e){}
   showNoAccess(u);return false}
+let fbGuestRes=null;
 async function fbStart(){status('Povezujem s Firebaseom…');
   try{for(const m of ['app','auth','firestore'])await loadScript(`https://www.gstatic.com/firebasejs/${FB_V}/firebase-${m}-compat.js`)}catch(e){status('Firebase se ne može učitati (internet?) — radim lokalno na ovom uređaju');return null}
   firebase.initializeApp(FB_CFG);fbAuth=firebase.auth();fbFs=firebase.firestore();
   try{await fbFs.enablePersistence({synchronizeTabs:true})}catch(e){}
   try{await fbAuth.getRedirectResult()}catch(e){lgMsg(fbErr(e))}
-  return new Promise(res=>{let done=false;fbAuth.onAuthStateChanged(async u=>{fbUser=u;if(!u){if(done)location.reload();else{showLogin();status('Prijavi se za pristup podacima kluba')}return}
+  return new Promise(res=>{let done=false;fbGuestRes=()=>{if(done)return;done=true;$('login').hidden=true;lgMsg('');res('guest')};fbAuth.onAuthStateChanged(async u=>{fbUser=u;if(!u){if(done)location.reload();else{showLogin();status('Prijavi se za pristup podacima kluba')}return}
     if(done)return;lgMsg('Provjeravam pristup…');if(!(await fbJoin(u)))return;
     try{const l=localStorage.getItem('klupa:v1');if(l&&!localStorage.getItem('klupa:v1:uredaj'))localStorage.setItem('klupa:v1:uredaj',l)}catch(e){}
     done=true;$('login').hidden=true;lgMsg('');res(fbAdapter());fbWatchMembers();renderTeam()})})}
@@ -1092,7 +1096,7 @@ async function fbEmail(kind){const em=$('lgEmail').value.trim(),pw=$('lgPass').v
 /* members & invitations (head coach only) */
 function fbWatchMembers(){if(!fbFs)return;clubDoc().collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({uid:d.id,...d.data()}));renderTeam()},()=>{});
   if(S.role==='trener')clubDoc().collection('invites').onSnapshot(q=>{S.invites=q.docs.map(d=>({email:d.id,...d.data()}));renderTeam()},()=>{})}
-function accessCard(){if(S.mode!=='fb'||!fbUser)return '';const head=S.role==='trener';const bak=(()=>{try{return localStorage.getItem('klupa:v1:uredaj')}catch(e){return null}})();
+function accessCard(){if(S.mode==='guest')return `<div class="card acc"><div class="row" style="margin:0;justify-content:space-between"><div><b>Gledaš kao gost</b><div class="note">Probna momčad. Slobodno isprobaj sve, ali ništa se ne sprema i nestaje kad zatvoriš stranicu.</div></div><button class="pri" id="gstOut">Prijava</button></div></div>`;if(S.mode!=='fb'||!fbUser)return '';const head=S.role==='trener';const bak=(()=>{try{return localStorage.getItem('klupa:v1:uredaj')}catch(e){return null}})();
   return `<div class="card acc"><div class="row" style="margin:0;justify-content:space-between"><div><b>${esc(fbUser.displayName||fbUser.email||'')}</b> · ${esc(ROLES[S.role]||S.role||'')}${S.owner?' · vlasnik kluba':''}<div class="note">${esc(fbUser.email||'')} · podaci se spremaju u oblak kluba i rade i bez interneta</div></div><button class="ghost" id="fbOut">Odjava</button></div>
   ${head?`<details id="accDet" style="margin-top:8px" ${S.accOpen?'open':''}><summary>Članovi i pristup (${(S.members||[]).length+1})</summary>
     <ul class="log">${(S.members||[]).map(m=>`<li><span class="tx"><b>${esc(m.name||m.email||m.uid)}</b> · ${esc(ROLES[m.role]||m.role)}<br><span class="note">${esc(m.email||'')}</span></span><button class="ghost" data-mrem="${esc(m.uid)}">${S.delAsk===m.uid?'Sigurno?':'Ukloni'}</button></li>`).join('')||'<li class="note">Osim tebe još nema članova.</li>'}
@@ -1111,7 +1115,7 @@ try{if(window.top===window.self&&'serviceWorker' in navigator&&(location.protoco
   for(const [r,hr] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=hr;document.head.appendChild(l)}
   navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
 lsLoad();loadHrs();view();render();status();
-(async()=>{if(FB_MODE){const c=$('lgCrest');if(c&&okImg(CLUB.crest))c.innerHTML=imgTag(CLUB.crest,52);db=await fbStart();if(!db){S.mode='local';return}S.mode='fb'}
+(async()=>{if(FB_MODE){const c=$('lgCrest');if(c&&okImg(CLUB.crest))c.innerHTML=imgTag(CLUB.crest,52);db=await fbStart();if(db==='guest'){db=null;S.mode='guest';Object.assign(S,{fit:[],tr:[],plays:[],inj:[],clubs:{},drills:[],cal:[],matches:{},cur:null,players:SAMPLE.map(([name,pos])=>({id:uid(),name,pos}))});render();status();return}if(!db){S.mode='local';return}S.mode='fb'}
   else{try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){S.mode='local';status();return}
   S.mode='db'}status('Povezujem s oblakom…');let ready=0;const to=setTimeout(()=>{if(!ready)status('Oblak trenutno nije dostupan — radim lokalno')},10000);
