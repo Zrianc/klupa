@@ -210,7 +210,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
     <h2>Kalendar</h2>
     <div class="card" id="cformW" hidden>
       <form class="fform" id="cform">
-        <label hidden>Vrsta<select id="ckind"><option value="t">Trening</option></select></label>
+        <label>Vrsta<select id="ckind"><option value="t">Trening</option><option value="m">Prijateljska utakmica</option></select></label>
         <label>Datum<input id="cdate" type="date" required></label>
         <label>Vrijeme<input id="ctime" type="time" value="18:00"></label>
         <label id="chomeL" hidden>Doma / vani<select id="chome"><option value="1">Doma</option><option value="0">Vani</option></select></label>
@@ -218,7 +218,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
         <label class="w" id="ctypeL">Tip treninga<select id="ctype"></select></label>
         <label class="w">Dvorana / mjesto<input id="cplace" maxlength="60"></label>
         <label class="full">Bilješka<input id="cnote" maxlength="200"></label>
-        <button class="pri" type="submit">Dodaj trening</button><button type="button" class="ghost" id="ccancel">Odustani</button>
+        <button class="pri" type="submit">Dodaj u kalendar</button><button type="button" class="ghost" id="ccancel">Odustani</button>
       </form>
     </div>
     <div id="clist"></div>
@@ -329,7 +329,7 @@ const optG=(pl,o)=>PORD.map(k=>{const g=pl.filter(p=>p.pos===k);return g.length?
 const sur=p=>p.name.trim().split(/\s+/).slice(-1)[0];
 const P=id=>S.players.find(p=>p.id===id);
 /* only matches tied to the official HRS schedule count anywhere in the app */
-const RM=()=>Object.values(S.matches).filter(m=>m.hrsId);
+const RM=()=>Object.values(S.matches).filter(m=>m.hrsId||m.friendly);
 const score=m=>({us:m.events.filter(e=>e.type==='goal').length,them:m.events.filter(e=>e.type==='conc'||e.type==='opp').length});
 const clock=()=>{const m=S.matches[S.cur];if(!m)return 0;return Math.min(3600,(m.clock||0)+(S.run?(Date.now()-S.tick0)/1000:0))};
 
@@ -364,16 +364,20 @@ function renderLive(){const v=$('v-utakmica');if(S.rep&&S.matches[S.rep])return 
   if(!m){const list=RM().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     const nh=((S.hrs&&S.hrs.utakmice)||[]).filter(x=>x.r1==null&&x.datum>=addDays(today(),-1)&&!Object.values(S.matches).some(m=>m.hrsId===x.id)).sort((a,b)=>(a.datum+a.vrijeme).localeCompare(b.datum+b.vrijeme))[0];
     const H=((S.hrs&&S.hrs.utakmice)||[]).slice().sort((a,b)=>(a.datum+a.vrijeme).localeCompare(b.datum+b.vrijeme));const t0=today();
-    const up=H.filter(x=>x.datum>=addDays(t0,-1)&&x.r1==null).slice(0,6);const past=H.filter(x=>x.r1!=null).reverse().slice(0,8);
+    const up=H.filter(x=>x.datum>=addDays(t0,-1)&&x.r1==null).slice(0,6);
+    const fr=S.cal.filter(c=>c.kind==='m'&&c.friendly&&!c.doneId&&c.date>=addDays(t0,-1)).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+    const frow=c=>{const d=new Date(c.date+'T12:00:00');const a=c.home?CLUB.name:c.title,b=c.home?c.title:CLUB.name;return `<li><span class="when">${WD[d.getDay()]}<b>${d.getDate()}.${d.getMonth()+1}.</b>${esc(c.time||'')}</span><span class="vs">${crest(a,30)}${crest(b,30)}</span><span class="tx"><b>${esc(a)} – ${esc(b)}</b><br><span class="note">${esc(['Prijateljska',c.place].filter(Boolean).join(' · '))}</span></span><button class="pri" data-cstart="${esc(c.id)}">Započni</button></li>`};
+    const ownFr=Object.values(S.matches).filter(m=>m.friendly).sort((a,b)=>(b.date||'').localeCompare(a.date||'')).slice(0,6);const past=H.filter(x=>x.r1!=null).reverse().slice(0,8);
     const row=x=>{const own=Object.values(S.matches).find(m=>m.hrsId===x.id);const d=new Date(x.datum+'T12:00:00');
       return `<li><span class="when">${WD[d.getDay()]}<b>${d.getDate()}.${d.getMonth()+1}.</b>${esc(x.vrijeme||'')}</span><span class="vs">${crest(x.domaci,30)}${crest(x.gosti,30)}</span><span class="tx"><b>${esc(x.domaci)} – ${esc(x.gosti)}</b>${x.r1!=null?` <span class="res ${resCls(x.mi==='doma'?x.r1:x.r2,x.mi==='doma'?x.r2:x.r1)}">${esc(x.r1)}:${esc(x.r2)}</span>`:''}<br><span class="note">${esc([x.kolo?x.kolo+'. kolo':'',x.dvorana].filter(Boolean).join(' · '))}</span></span>
         ${own?(own.ended?`<button data-rep="${esc(own.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(own.id)}">Nastavi</button>`):`<button class="${x.r1==null?'pri':''}" data-hstart="${esc(x.id)}">${x.r1==null?'Započni':'Upiši statistiku'}</button>`}</li>`};
     v.innerHTML=!H.length?`<h2>Utakmice</h2><p class="empty">Raspored s HRS-a još nije učitan. Provjeri internetsku vezu pa osvježi stranicu.</p>`:
       `${nh?`<div class="card hnext"><span class="vs">${crest(nh.domaci,44)}${crest(nh.gosti,44)}</span><div style="flex:1"><div class="note">Sljedeća utakmica · ${esc(S.hrs.natjecanje.naziv)}${nh.kolo?', '+esc(nh.kolo)+'. kolo':''}</div><b>${esc(nh.domaci)} – ${esc(nh.gosti)}</b><div class="note">${esc(dmy(nh.datum))}${nh.vrijeme?' u '+esc(nh.vrijeme):''} · ${esc(nh.dvorana||'')}</div></div><button class="pri" data-hstart="${esc(nh.id)}">Započni</button></div>`:''}
       ${S.players.length?'':'<p class="note">Prvo dodaj igrače u kartici Momčad.</p>'}
-      <h3>Nadolazeće</h3>${up.length?`<ul class="log cal mlist">${up.map(row).join('')}</ul>`:'<p class="empty">Nema nadolazećih utakmica u rasporedu.</p>'}
+      <h3>Nadolazeće</h3>${up.length||fr.length?`<ul class="log cal mlist">${fr.map(frow).join('')}${up.map(row).join('')}</ul>`:'<p class="empty">Nema nadolazećih utakmica u rasporedu.</p>'}
+      ${ownFr.length?`<h3>Prijateljske</h3><ul class="log cal mlist">${ownFr.map(m=>{const d=new Date(m.date+'T12:00:00');const s=score(m);return `<li><span class="when">${WD[d.getDay()]}<b>${d.getDate()}.${d.getMonth()+1}.</b></span><span class="vs">${crest(m.home?CLUB.name:m.opp,30)}${crest(m.home?m.opp:CLUB.name,30)}</span><span class="tx"><b>${esc(m.home?CLUB.short+' – '+m.opp:m.opp+' – '+CLUB.short)}</b> <span class="res ${resCls(s.us,s.them)}">${m.home?s.us+':'+s.them:s.them+':'+s.us}</span></span>${m.ended?`<button data-rep="${esc(m.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(m.id)}">Nastavi</button>`}</li>`}).join('')}</ul>`:''}
       <h3>Odigrane</h3>${past.length?`<ul class="log cal mlist">${past.map(row).join('')}</ul>`:'<p class="empty">Još nema odigranih utakmica.</p>'}
-      <p class="note">Utakmice dolaze iz službenog rasporeda HRS-a (${esc(S.hrs.natjecanje.naziv)}).</p>`;
+      <p class="note">Prvenstvene utakmice dolaze iz službenog rasporeda HRS-a (${esc(S.hrs.natjecanje.naziv)}). Prijateljske dodaješ u Kalendaru.</p>`;
     return}
   const s=score(m);const c=clock();const pl=[...S.players].sort(byPos);
   v.innerHTML=`<div class="board">
@@ -733,7 +737,7 @@ const crestBtn=(name,label)=>`<label class="btn">${label||(S.clubs[ckey(name)]||
 
 /* ---------- calendar items: own plans + own matches + trainings + HRS fixtures, merged ---------- */
 function calItems(){const it=[];const linked=new Set();
-  for(const c of S.cal.filter(c=>c.kind!=='m')){if(c.doneId)linked.add(c.doneId);it.push({k:c.kind,date:c.date,cal:c,ref:c.doneId?(c.kind==='m'?S.matches[c.doneId]:S.tr.find(t=>t.id===c.doneId)):null})}
+  for(const c of S.cal.filter(c=>c.kind!=='m'||c.friendly)){if(c.doneId)linked.add(c.doneId);it.push({k:c.kind,date:c.date,cal:c,ref:c.doneId?(c.kind==='m'?S.matches[c.doneId]:S.tr.find(t=>t.id===c.doneId)):null})}
   for(const m of RM())if(!linked.has(m.id))it.push({k:'m',date:m.date,ref:m});
   for(const t of S.tr)if(!linked.has(t.id))it.push({k:'t',date:t.date,ref:t});
   for(const h of (S.hrs&&S.hrs.utakmice)||[]){const o=hOpp(h);const ex=it.find(x=>x.k==='m'&&!x.hrs&&x.date===h.datum&&(x.ref&&x.ref.hrsId===h.id||sameClub(mName(x),o)));if(ex)ex.hrs=h;else it.push({k:'m',date:h.datum,hrs:h,ref:Object.values(S.matches).find(m=>m.hrsId===h.id)||null})}
@@ -752,7 +756,7 @@ function calRow(x){const d=new Date(x.date+'T12:00:00');if(x.k==='m'){const i=mI
     const when=`<span class="when">${WD[d.getDay()]}<b>${d.getDate()}.</b>${esc(i.time||'')}</span>`;
     const st=i.us!=null?` <span class="res ${resCls(i.us,i.them)}">${scoreTxt(i)}</span>${i.src==='HRS'?' <span class="note">HRS</span>':i.src?' · '+i.src:''}`:'';
     const act=i.m?(i.m.ended?`<button data-rep="${esc(i.m.id)}">Izvještaj</button>`:`<button data-open="${esc(i.m.id)}">Nastavi</button>`):i.c.id?`<button class="pri" data-cstart="${esc(i.c.id)}">Započni</button>`:i.h&&!i.played&&x.date<=addDays(today(),2)?`<button class="pri" data-hstart="${esc(i.h.id)}">Započni</button>`:'';
-    return `<li>${when}<span class="mc">${crest(i.name,34)}</span><span class="tx"><b>${esc(pairTxt(i))}</b>${st}${i.round?`<br><span class="note">${esc(S.hrs.natjecanje.naziv)}, ${esc(i.round)}. kolo</span>`:''}${i.place?`<br><span class="note">${esc(i.place)}</span>`:''}</span>${act}</li>`}
+    return `<li>${when}<span class="mc">${crest(i.name,34)}</span><span class="tx"><b>${esc(pairTxt(i))}</b>${st}${i.round?`<br><span class="note">${esc(S.hrs.natjecanje.naziv)}, ${esc(i.round)}. kolo</span>`:i.c.friendly||(i.m&&i.m.friendly)?'<br><span class="note">Prijateljska utakmica</span>':''}${i.place?`<br><span class="note">${esc(i.place)}</span>`:''}</span>${act}</li>`}
   const c=x.cal||{};const t=x.ref;const ty=t?t.type:c.title;const when=`<span class="when">${WD[d.getDay()]}<b>${d.getDate()}.</b>${esc(c.time||'')}</span>`;
   return `<li>${when}<span class="tx"><span class="dot" style="background:${(TT[ty]||['','#888'])[1]}"></span><b>Trening · ${esc((TT[ty]||[ty])[0])}</b>${t?` · ${esc(t.dur)} min · ${(t.present||[]).length} igrača`:''}${c.place?`<br><span class="note">${esc(c.place)}</span>`:''}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</span>
     ${t?`<span class="note">odrađen</span>`:`<button data-ctrain="${esc(c.id)}">Upiši</button><button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button>`}</li>`}
@@ -760,14 +764,14 @@ function calRow(x){const d=new Date(x.date+'T12:00:00');if(x.k==='m'){const i=mI
 const MON=['siječanj','veljača','ožujak','travanj','svibanj','lipanj','srpanj','kolovoz','rujan','listopad','studeni','prosinac'];
 const WDF=['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
 function dayDetail(ds){const items=calItems().filter(x=>x.date===ds);const d=new Date(ds+'T12:00:00');
-  const head=`<div class="row" style="margin:0 0 6px;justify-content:space-between"><h3 style="margin:0">${WDF[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</h3><button class="ghost" data-cadd="${esc(ds)}">+ Trening ovaj dan</button></div>`;
+  const head=`<div class="row" style="margin:0 0 6px;justify-content:space-between"><h3 style="margin:0">${WDF[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</h3><button class="ghost" data-cadd="${esc(ds)}">+ Dodaj ovaj dan</button></div>`;
   if(!items.length)return head+'<p class="empty">Ovaj dan nema ništa zakazano.</p>';
   return head+items.map(x=>{
     if(x.k==='m'){const i=mInfo(x);let body='';
       if(i.us!=null){body=`<div class="dscore num">${i.home?i.us:i.them}<i>:</i>${i.home?i.them:i.us}</div><p class="note" style="text-align:center;margin:0">${i.src==='u tijeku'?'U tijeku':(i.us>i.them?'Pobjeda':i.us<i.them?'Poraz':'Neriješeno')}${i.src==='HRS'?' · službeni rezultat (HRS)':''}</p>`;
         if(i.m){const r=repLines(i.m);const top=r.sc.filter(y=>y.s.g).slice(0,4);body+=`${top.length?`<p><b>Strijelci:</b> ${top.map(y=>esc(y.p.name)+' '+y.s.g).join(', ')}</p>`:''}${r.gk.length?`<p><b>Golmani:</b> ${r.gk.map(y=>`${esc(y.p.name)} ${y.s.sv}/${y.s.sv+y.s.conc} (${pct(y.s.sv,y.s.sv+y.s.conc)})`).join(', ')}</p>`:''}`}}
       const act=i.m?(i.m.ended?`<button class="pri" data-rep="${esc(i.m.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(i.m.id)}">Nastavi utakmicu</button>`):i.c.id?`<button class="pri" data-cstart="${esc(i.c.id)}">Započni utakmicu</button>`:i.h?`<button class="pri" data-hstart="${esc(i.h.id)}">${i.played?'Upiši statistiku':'Započni utakmicu'}</button>`:'';
-      return `<div class="card dcard"><div class="dhead"><span class="vs">${crest(i.home?CLUB.name:i.name,52)}${crest(i.home?i.name:CLUB.name,52)}</span><div><div class="note">${i.round?esc(S.hrs.natjecanje.naziv)+' · '+esc(i.round)+'. kolo':'Utakmica'} · ${i.home?'doma':'vani'}</div><h3 style="margin:2px 0">${esc(pairTxt(i))}</h3>
+      return `<div class="card dcard"><div class="dhead"><span class="vs">${crest(i.home?CLUB.name:i.name,52)}${crest(i.home?i.name:CLUB.name,52)}</span><div><div class="note">${i.round?esc(S.hrs.natjecanje.naziv)+' · '+esc(i.round)+'. kolo':i.c.friendly||(i.m&&i.m.friendly)?'Prijateljska utakmica':'Utakmica'} · ${i.home?'doma':'vani'}</div><h3 style="margin:2px 0">${esc(pairTxt(i))}</h3>
         <div class="note">${i.time?'u '+esc(i.time)+' · ':i.h?'termin naknadno · ':''}${i.place?esc(i.place):'dvorana nije upisana'}</div></div></div>${body}${i.note?`<p>${esc(i.note)}</p>`:''}
         <div class="row">${act}${crestBtn(i.name)}${i.m?`<button class="ghost" data-mdel2="${esc(i.m.id)}">${S.delAsk===i.m.id?'Sigurno? Briše i statistiku':'Obriši moju utakmicu'}</button>`:''}${!i.m&&i.c.id?`<button class="ghost" data-cdel="${esc(i.c.id)}">${S.delAsk===i.c.id?'Sigurno?':'Obriši'}</button>`:''}</div></div>`}
     const c=x.cal||{};const t=x.ref;const ty=t?t.type:c.title;const tt=TT[ty]||[ty,'#888'];
@@ -795,9 +799,9 @@ function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.
   const nx=all.filter(x=>x.k==='m'&&x.date>=t).map(x=>({x,i:mInfo(x)})).filter(o=>!o.i.played).sort((a,b)=>(a.x.date+a.i.time).localeCompare(b.x.date+b.i.time))[0];
   const me=S.hrs&&(S.hrs.ljestvica||[]).find(r=>r.id===S.hrs.klub.id);
   const opps=[...new Set(mi.map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'hr'));
-  $('clist').innerHTML=`<div class="calbar"><button class="ghost" data-cm="-1" aria-label="Prethodni mjesec">‹</button><h3>${MON[M-1]} ${Y}</h3><button class="ghost" data-cm="1" aria-label="Sljedeći mjesec">›</button><button class="ghost" data-cm="0">Danas</button><button class="pri" data-cadd="${esc(S.calSel||t)}">+ Trening</button></div>
+  $('clist').innerHTML=`<div class="calbar"><button class="ghost" data-cm="-1" aria-label="Prethodni mjesec">‹</button><h3>${MON[M-1]} ${Y}</h3><button class="ghost" data-cm="1" aria-label="Sljedeći mjesec">›</button><button class="ghost" data-cm="0">Danas</button><button class="pri" data-cadd="${esc(S.calSel||t)}">+ Dodaj</button></div>
     <div class="cgrid"><span>pon</span><span>uto</span><span>sri</span><span>čet</span><span>pet</span><span>sub</span><span>ned</span>${grid}</div>
-    <p class="note">Grb = utakmica s HRS-a (dodirni za detalje), točkice = treninzi u boji tipa. Dodirni prazan dan za dodavanje treninga.</p>
+    <p class="note">Grb = utakmica (dodirni za detalje), točkice = treninzi u boji tipa. Dodirni prazan dan za dodavanje treninga ili prijateljske utakmice.</p>
     <div id="cday">${S.calSel?dayDetail(S.calSel):''}</div>
     <div class="kpis" style="margin-top:14px">
       ${me?`<div class="card kpi nxt">${crest(CLUB.name,44)}<div><div class="num" style="font-size:30px;white-space:nowrap">${esc(me.poz)}. mjesto</div><div class="l">${esc(me.b)} bodova · ${esc(S.hrs.natjecanje.naziv)}</div></div></div>`:''}
@@ -854,7 +858,7 @@ document.addEventListener('submit',ev=>{ev.preventDefault();
   if(ev.target.id==='dform'){const name=$('dname').value.trim();if(!name)return;const d={id:S.drEdit||uid(),name,type:$('dtype').value,dur:parseInt($('ddur').value,10)||null,desc:$('ddesc').value.trim()};
     const i=S.drills.findIndex(x=>x.id===d.id);if(i>=0)S.drills[i]=d;else S.drills.push(d);drReset();saveDrills();render();toast(i>=0?'Vježba ažurirana':'Vježba dodana');return}
   if(ev.target.id==='cform'){const k=$('ckind').value;const title=k==='m'?$('copp').value.trim():$('ctype').value;if(!title)return toast('Upiši protivnika');if(!$('cdate').value)return;
-    S.cal.push({id:uid(),kind:k,date:$('cdate').value,time:$('ctime').value,title,home:$('chome').value==='1',place:$('cplace').value.trim()||(k==='m'&&$('chome').value==='1'?CLUB.hall:''),note:$('cnote').value.trim()});
+    S.cal.push({id:uid(),kind:k,friendly:k==='m'||undefined,date:$('cdate').value,time:$('ctime').value,title,home:$('chome').value==='1',place:$('cplace').value.trim()||(k==='m'&&$('chome').value==='1'?CLUB.hall:''),note:$('cnote').value.trim()});
     const dd=$('cdate').value;$('copp').value='';$('cnote').value='';$('cplace').value='';$('cformW').hidden=true;S.calSel=dd;S.calM=dd.slice(0,7);saveCal();S.calView='up';render();toast('Dodano u kalendar');return}
   if(ev.target.id==='fform'){const pid=$('fpid').value;if(!pid)return toast('Odaberi igrača');const v={};
     for(const i of $('ffields').querySelectorAll('input')){if(!i.value.trim())continue;const x=i.dataset.m==='beep'?pBeep(i.value):parseFloat(i.value.replace(',','.'));if(isFinite(x))v[i.dataset.m]=x;else return toast('Neispravna vrijednost: '+i.closest('label').firstChild.textContent)}
@@ -881,7 +885,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.hstart){const hm=(S.hrs&&S.hrs.utakmice||[]).find(x=>String(x.id)===d.hstart);if(!hm)return;const ex=Object.values(S.matches).find(m=>m.hrsId===hm.id);if(ex){S.cur=ex.id}else{const m={id:uid(),opp:hOpp(hm),date:hm.datum,home:hm.mi==='doma',hrsId:hm.id,events:[],clock:0,ended:false};S.matches[m.id]=m;S.cur=m.id;saveMatch(m)}S.run=false;S.rep=null;location.hash='#utakmica';render();scrollTo(0,0);return}
   if(d.tedit2){location.hash='#treninzi';view();const bt=document.querySelector(`[data-tedit="${CSS.escape(d.tedit2)}"]`);if(bt)bt.click();return}
   if(d.cdel){if(S.delAsk!==d.cdel){S.delAsk=d.cdel;renderCal();return}S.cal=S.cal.filter(x=>x.id!==d.cdel);S.delAsk=null;saveCal();render();return}
-  if(d.cstart){const c=S.cal.find(x=>x.id===d.cstart);if(!c)return;const m={id:uid(),opp:c.title,date:c.date,home:!!c.home,events:[],clock:0,ended:false};S.matches[m.id]=m;c.doneId=m.id;S.cur=m.id;S.run=false;S.rep=null;saveMatch(m);saveCal();location.hash='#utakmica';render();scrollTo(0,0);return}
+  if(d.cstart){const c=S.cal.find(x=>x.id===d.cstart);if(!c)return;const m={id:uid(),opp:c.title,date:c.date,home:!!c.home,friendly:true,events:[],clock:0,ended:false};S.matches[m.id]=m;c.doneId=m.id;S.cur=m.id;S.run=false;S.rep=null;saveMatch(m);saveCal();location.hash='#utakmica';render();scrollTo(0,0);return}
   if(d.ctrain){const c=S.cal.find(x=>x.id===d.ctrain);if(!c)return;trReset();S.trCal=c.id;$('tdate').value=c.date;$('ttype').value=c.title;location.hash='#treninzi';render();$('tform').scrollIntoView();toast('Upiši detalje treninga i spremi');return}
   if(d.fp){S.fitSel=S.fitSel===d.fp?null:d.fp;$('fpid').value=S.fitSel||'';renderFit();const t=$('fdet');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
   if(d.fdel){if(S.delAsk!==d.fdel){S.delAsk=d.fdel;renderFit();return}S.fit=S.fit.filter(e=>e.id!==d.fdel);S.delAsk=null;saveFit();render();return}

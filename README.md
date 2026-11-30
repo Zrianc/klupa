@@ -1,6 +1,6 @@
 # Klupa
 
-Verzija za **GRK Varaždin** (1. HRL Sjever). Utakmice dolaze isključivo iz službenog HRS rasporeda; ručno se u kalendar dodaju samo treninzi.
+Verzija za **GRK Varaždin** (1. HRL Sjever). Prvenstvene utakmice dolaze iz službenog HRS rasporeda; u kalendar se ručno dodaju treninzi i prijateljske utakmice.
 
 Aplikacija za rukometne trenere: momčad, utakmice uživo, statistika, taktika i polazi, treninzi, kondicija i kalendar sezone.
 
