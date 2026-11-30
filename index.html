@@ -169,6 +169,7 @@ table.lt tr.us td{background:light-dark(#fff3e6,#2a1d10);font-weight:700}
 .mlist li{display:grid;grid-template-columns:56px auto minmax(0,1fr) auto;gap:10px;align-items:start}
 @media(max-width:600px){.mlist li{grid-template-columns:50px auto minmax(0,1fr)}.mlist li>button{grid-column:3;justify-self:start;min-height:40px}.mlist .crest{width:26px!important;height:26px!important}}
 .compseg{flex-wrap:wrap}.compseg button{min-height:40px;padding:0 12px}
+td.bad{color:var(--red);font-weight:700}.spark.badc{border-color:var(--red);border-width:2px}
 .up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--muted)}
 .dl{font-size:12px;display:block;white-space:nowrap}
 tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}tr.sel td{background:light-dark(#e6eefc,#18284a)}
@@ -588,12 +589,31 @@ function series(pid,k){return S.fit.filter(e=>e.pid===pid&&e.v[k]!=null).sort((a
 function delta(m,s){if(s.length<2)return '';const d=s[s.length-1].v-s[s.length-2].v;if(!d)return '<span class="dl neu">=</span>';
   const cls=m.d===0?'neu':(d*m.d>0?'up':'dn');return `<span class="dl ${cls}">${d>0?'▲':'▼'}${m.beep?'':' '+nf(Math.abs(d))}</span>`}
 const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
+/* ---- form drop & comparison with team / position group ---- */
+const PGRP={GK:'Golmani',LK:'Krila',DK:'Krila',LV:'Vanjski',SV:'Vanjski',DV:'Vanjski',PIV:'Pivoti'};
+const GORD=['Golmani','Krila','Vanjski','Pivoti'];
+const bx=v=>Math.floor(v)+Math.round((v%1)*100)/10;            /* beep 11/5 → 11.5 levels (approx.) for averages */
+const bxf=x=>{const L=Math.floor(x);return L+'/'+Math.round((x-L)*10)};
+const DROP={s20:3,s30:3,tt:3,cmj:6,lj:4,yoyo:10,bp:7,sq:7};     /* % worse that counts as a drop; beep 0.5 level, fat +2 points */
+function dropOf(m,s){if(s.length<2||m.d===0)return null;const a=s[s.length-2].v,b=s[s.length-1].v;if(days(s[s.length-1].date,today())>120)return null;
+  if(m.k==='beep'){const d=bx(a)-bx(b);return d>=.5?{m,a,b,txt:`${bf(a)} → ${bf(b)}`}:null}
+  if(m.k==='fat'){return b-a>=2?{m,a,b,txt:`${nf(a)} → ${nf(b)} %`}:null}
+  const th=DROP[m.k];if(!th||!a)return null;const rel=(b-a)/a*100*m.d;return rel<=-th?{m,a,b,txt:`${nf(a)} → ${nf(b)} ${m.u} (${rel>0?'+':''}${Math.round(rel)} %)`}:null}
+const drops=pid=>MET.map(m=>dropOf(m,series(pid,m.k))).filter(Boolean);
+const lastV=(pid,k)=>{const s=series(pid,k);return s.length?s[s.length-1].v:null};
+function avgV(pids,m){const v=pids.map(id=>lastV(id,m.k)).filter(x=>x!=null);if(!v.length)return null;const a=v.reduce((s,x)=>s+(m.beep?bx(x):x),0)/v.length;return{a,n:v.length}}
+const fmtAvg=(m,o)=>o?(m.beep?bxf(o.a):m.u==='s'?nf(Math.round(o.a*100)/100):nf(Math.round(o.a*10)/10)):'–';
+function rankOf(pid,m){if(m.d===0)return null;const v=S.players.map(p=>[p.id,lastV(p.id,m.k)]).filter(x=>x[1]!=null);const me=v.find(x=>x[0]===pid);if(!me||v.length<2)return null;
+  const val=x=>m.beep?bx(x):x;return{r:1+v.filter(x=>m.d>0?val(x[1])>val(me[1]):val(x[1])<val(me[1])).length,n:v.length}}
+function compareLine(pid,m){const p=P(pid);const team=avgV(S.players.map(x=>x.id),m);const g=PGRP[p.pos];const grp=avgV(S.players.filter(x=>PGRP[x.pos]===g).map(x=>x.id),m);const r=rankOf(pid,m);
+  return `<div class="note">Ekipa ${fmtAvg(m,team)} · ${g.toLowerCase()} ${fmtAvg(m,grp)}${r?` · ${r.r}./${r.n}`:''}</div>`}
+const dropTag=pid=>drops(pid).length?`<span class="stb" style="--c:#c2410c">Pad forme</span>`:'';
 function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const pl=[...S.players].sort(byPos);
   sel.innerHTML='<option value="">Odaberi igrača…</option>'+optG(pl,p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`);sel.value=P(cur)?cur:'';
   if(!$('ffields').children.length){$('ffields').innerHTML=MET.map(m=>`<label>${m.l} (${m.u})<input inputmode="${m.beep?'text':'decimal'}" data-m="${m.k}" autocomplete="off"${m.beep?' placeholder="npr. 11/5"':''}></label>`).join('');$('fdate').value=new Date().toISOString().slice(0,10)}
   if(!pl.length){$('flist').innerHTML='<p class="empty">Prvo dodaj igrače u kartici Momčad.</p>';return}
   const rows=pl.map((p,i)=>{const ss=MET.map(m=>series(p.id,m.k));const last=ss.map(s=>s.length?s[s.length-1].v:null);
-    return `${ghr(pl,i,MET.length+2)}<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td>${esc(p.name)}</td>${MET.map((m,i)=>`<td class="r">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
+    return `${ghr(pl,i,MET.length+2)}<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td>${esc(p.name)}${dropTag(p.id)}</td>${MET.map((m,i)=>`<td class="r${dropOf(m,ss[i])?' bad':''}">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
   let det='';const p=P(S.fitSel);
   if(p){const ents=S.fit.filter(e=>e.pid===p.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
     det=`<h3 id="fdet">${esc(hn(p)+p.name)} · ${esc(POS[p.pos]||'')}</h3>${ents.length?`<div class="sparks">${MET.map(m=>{const s=series(p.id,m.k);if(!s.length)return '';
@@ -602,8 +622,11 @@ function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const
       <svg viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--or)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><div class="note">${s.length} mjerenja</div></div>`}).join('')}</div>
     <div class="scroll"><table><thead><tr><th>Datum</th>${MET.map(m=>`<th class="r">${m.l}</th>`).join('')}<th></th></tr></thead><tbody>${ents.map(e=>`<tr><td style="white-space:nowrap">${esc((e.date||'').split('-').reverse().join('.'))}</td>${MET.map(m=>`<td class="r">${fv(m,e.v[m.k])}</td>`).join('')}<td class="r"><button class="ghost" data-fdel="${esc(e.id)}">${S.delAsk===e.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table></div>`
     :'<p class="empty">Za ovog igrača još nema mjerenja.</p>'}`}
-  $('flist').innerHTML=`<h3>Pregled momčadi</h3><p class="note">Zadnje izmjereno. Strelica: promjena od prethodnog mjerenja, zeleno je napredak. Dodirni igrača za povijest.</p>
-    <div class="scroll"><table><thead><tr><th>Igrač</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}<th class="r">BMI</th></tr></thead><tbody>${rows}</tbody></table></div>${det}`}
+  const dl=pl.map(p=>({p,d:drops(p.id)})).filter(x=>x.d.length);
+  const avgRows=['Ekipa',...GORD].map(g=>{const ids=S.players.filter(x=>g==='Ekipa'||PGRP[x.pos]===g).map(x=>x.id);return ids.length?`<tr${g==='Ekipa'?' style="font-weight:700"':''}><td>${g}</td>${MET.map(m=>`<td class="r">${fmtAvg(m,avgV(ids,m))}</td>`).join('')}</tr>`:''}).join('');
+  $('flist').innerHTML=`${dl.length?`<div class="warn"><b>Pad forme na zadnjem mjerenju</b> (lošije nego prošli put – moguć umor ili ozljeda):<br>${dl.map(x=>`<a class="pl" href="#profil" data-prof="${esc(x.p.id)}">${esc(x.p.name)}</a>: ${x.d.map(d=>esc(d.m.l+' '+d.txt)).join(', ')}`).join('<br>')}</div>`:''}<h3>Pregled momčadi</h3><p class="note">Zadnje izmjereno. Strelica: promjena od prethodnog mjerenja, zeleno je napredak. Dodirni igrača za povijest.</p>
+    <div class="scroll"><table><thead><tr><th>Igrač</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}<th class="r">BMI</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <h3>Prosjek po pozicijama</h3><div class="scroll"><table><thead><tr><th>Skupina</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}</tr></thead><tbody>${avgRows}</tbody></table></div><p class="note">Prosjek zadnjih mjerenja. Beep test je približan prosjek razina.</p>${det}`}
 
 /* ---------- dates & availability ---------- */
 const today=()=>{const d=new Date();d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
@@ -703,7 +726,7 @@ function loadWeeks(pid){const w0=monday(today());const ws=[7,6,5,4,3,2,1,0].map(
   return ws.map((w,i)=>`<div class="bar" style="grid-template-columns:64px minmax(0,1fr) 70px"><span class="note">${dmy(w).slice(0,6)}</span><div class="tr"><div class="gl" style="width:${v[i]/mx*100}%;background:var(--or)"></div></div><span class="v">${v[i]||'–'}</span></div>`).join('')}
 function loadTable(){const pl=[...S.players].sort(byPos).map(p=>({p,L:acwr(p.id)}));const hot=pl.filter(x=>x.L.ratio>1.5);
   return `<h3>Opterećenje igrača</h3>${hot.length?`<div class="warn"><b>Pazi:</b> ${hot.map(x=>esc(x.p.name)).join(', ')} – opterećenje im je ovaj tjedan naglo skočilo u odnosu na prosjek zadnja 4 tjedna.</div>`:''}
-  <div class="scroll"><table><thead><tr><th>Igrač</th><th class="r">7 dana</th><th class="r">Prosj. tjedan</th><th class="r">Omjer</th><th>Stanje</th></tr></thead><tbody>${pl.map(({p,L},i,a)=>`${ghr(a,i,5,x=>x.p)}<tr><td><a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a></td><td class="r">${L.acute||'–'}</td><td class="r">${L.chronic||'–'}</td><td class="r">${L.ratio?nf(L.ratio):'–'}</td><td>${L.flag?`<span class="stb" style="--c:${L.flag[1]};margin:0">${L.flag[0]}</span>`:''}</td></tr>`).join('')}</tbody></table></div>
+  <div class="scroll"><table><thead><tr><th>Igrač</th><th class="r">7 dana</th><th class="r">Prosj. tjedan</th><th class="r">Omjer</th><th>Stanje</th></tr></thead><tbody>${pl.map(({p,L},i,a)=>`${ghr(a,i,5,x=>x.p)}<tr><td><a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a>${dropTag(p.id)}</td><td class="r">${L.acute||'–'}</td><td class="r">${L.chronic||'–'}</td><td class="r">${L.ratio?nf(L.ratio):'–'}</td><td>${L.flag?`<span class="stb" style="--c:${L.flag[1]};margin:0">${L.flag[0]}</span>`:''}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">Opterećenje = minute × RPE (treninzi na kojima je bio + odigrane minute na utakmicama). Omjer = zadnjih 7 dana / prosječni tjedan zadnja 4 tjedna; iznad 1,5 je povećan rizik od ozljede, 0,8–1,3 je sigurno.</p>`}
 
 /* ---------- drills ---------- */
@@ -835,6 +858,7 @@ function renderProf(){const v=$('v-profil');const p=P(S.prof);if(!p){v.innerHTML
     ${gk?`<div class="card kpi"><div class="num">${pct(st.sv,st.sv+st.conc)}</div><div class="l">Obrane (${st.sv}/${st.sv+st.conc})</div></div>`:`<div class="card kpi"><div class="num">${st.g}</div><div class="l">Golova · šut ${pct(st.g,st.sh)}</div></div>`}
     <div class="card kpi"><div class="num">${pct(came,S.tr.length)}</div><div class="l">Dolaznost (${came}/${S.tr.length})</div></div>
     <div class="card kpi"><div class="num">${L.ratio?nf(L.ratio):'–'}</div><div class="l">Omjer opterećenja ${L.flag?`<span class="stb" style="--c:${L.flag[1]}">${L.flag[0]}</span>`:''}</div></div></div>
+  ${drops(p.id).length?`<div class="warn"><b>Pad forme na zadnjem mjerenju:</b> ${drops(p.id).map(d=>esc(d.m.l+' '+d.txt)).join(', ')}. Usporedi s opterećenjem ispod i porazgovaraj s igračem.</div>`:''}
   <h3>Dostupnost</h3><div class="card">${a?`<p style="margin-top:0"><b>${KIND[a.kind][0]}</b>${a.what?': '+esc(a.what):''} · od ${esc(dmy(a.from))} (${days(a.from,today())} dana)${a.to?' · očekivani povratak '+esc(dmy(a.to)):''}</p><button class="pri" data-iback="${esc(a.id)}">Vratio se – dostupan</button>`
     :`<form class="fform" id="iform"><label>Vrsta<select id="ikind">${Object.entries(KIND).map(([k,x])=>`<option value="${k}">${x[0]}</option>`).join('')}</select></label>
       <label class="w">Što<input id="iwhat" maxlength="80" placeholder="npr. istegnuće zadnje lože"></label><label>Od<input id="ifrom" type="date" value="${today()}"></label>
@@ -843,8 +867,8 @@ function renderProf(){const v=$('v-profil');const p=P(S.prof);if(!p){v.innerHTML
   <h3>Bilješke trenera</h3><textarea id="pnote" rows="4" placeholder="Jake strane, na čemu raditi, dogovori…">${esc(p.note||'')}</textarea>
   <h3>Utakmice</h3>${played.length?`<div class="scroll"><table><thead><tr><th>Utakmica</th><th class="r">Min</th>${gk?'<th class="r">Obrane</th><th class="r">%</th>':'<th class="r">Gol/šut</th><th class="r">Ast</th><th class="r">TG</th><th class="r">2′</th>'}</tr></thead><tbody>${played.map(({m,s,min})=>`<tr><td>${esc(dmy(m.date).slice(0,6))} ${esc(m.opp)} <span class="note">${score(m).us}:${score(m).them}</span></td><td class="r">${min||'–'}</td>${gk?`<td class="r">${s.sv}/${s.sv+s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td>`:`<td class="r">${s.g}/${s.sh}</td><td class="r">${s.ast}</td><td class="r">${s.tf}</td><td class="r">${s.two}</td>`}</tr>`).join('')}</tbody></table></div>
     <h3>${gk?'Obrane po dijelovima gola':'Šut po dijelovima gola'}</h3>${goalMap(evs,gk?'gk':'shoot')}`:'<p class="empty">Još nije igrao na upisanim utakmicama.</p>'}
-  <h3>Kondicija</h3>${fit.length?`<div class="sparks">${fit.map(({m,s})=>`<div class="card spark"><div class="l">${m.l}</div><div class="num">${fv(m,s[s.length-1].v)} <small style="font-size:16px">${m.u}</small></div>${delta(m,s)}<div class="note">${esc(dmy(s[s.length-1].date))}</div></div>`).join('')}</div>`:'<p class="empty">Nema mjerenja. Upiši ih u kartici Kondicija.</p>'}
-  <h3>Opterećenje po tjednima</h3><div class="card">${loadWeeks(p.id)}<p class="note">Zadnjih 7 dana: ${L.acute} · prosječni tjedan: ${L.chronic}. ${L.flag?L.flag[2]:''}</p></div>`}
+  <h3>Kondicija i opterećenje</h3>${fit.length?`<div class="sparks">${fit.map(({m,s})=>`<div class="card spark${dropOf(m,s)?' badc':''}"><div class="l">${m.l}</div><div class="num">${fv(m,s[s.length-1].v)} <small style="font-size:16px">${m.u}</small></div>${delta(m,s)}${s.length>1?`<svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true"><polyline points="${(()=>{const vs=s.map(x=>m.beep?bx(x.v):x.v),mn=Math.min(...vs),r=Math.max(...vs)-mn||1;return vs.map((v,i)=>`${i/(vs.length-1)*100},${27-(v-mn)/r*24}`).join(' ')})()}" fill="none" stroke="var(--or)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>`:''}${compareLine(p.id,m)}<div class="note">${esc(dmy(s[s.length-1].date))}</div></div>`).join('')}</div>`:'<p class="empty">Nema mjerenja. Upiši ih u kartici Kondicija.</p>'}
+  <h4 style="margin:16px 0 8px">Opterećenje po tjednima</h4><div class="card">${loadWeeks(p.id)}<p class="note">Zadnjih 7 dana: ${L.acute} · prosječni tjedan: ${L.chronic}. ${L.flag?L.flag[2]:''}</p></div>`}
 
 function openCalForm(ds){$('cformW').hidden=false;$('cdate').value=ds||today();const f=$('copp');$('cformW').scrollIntoView({block:'nearest'});if(f&&!$('coppL').hidden)f.focus()}
 /* ---------- routing & events ---------- */

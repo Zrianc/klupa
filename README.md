@@ -42,7 +42,7 @@ Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
   - **opterećenje svakog igrača:** zadnjih 7 dana u odnosu na prosjek zadnja 4 tjedna, s upozorenjem na nagli skok (omjer > 1,5). Računa se tek s barem 3 tjedna podataka.
   - dolaznost
 - **Biblioteka vježbi:** naziv, tip, trajanje i opis. Vježbe se jednim dodirom dodaju u trening.
-- **Kondicija:** visina, težina, masno tkivo, BMI, sprint 20/30 m, CMJ, skok u dalj, beep test, yo-yo IR1, T-test, bench i čučanj 1RM. Prikazuje se povijest i napredak.
+- **Kondicija:** visina, težina, masno tkivo, BMI, sprint 20/30 m, CMJ, skok u dalj, beep test, yo-yo IR1, T-test, bench i čučanj 1RM. Prikazuje se povijest i napredak, prosjek ekipe i po skupinama pozicija (golmani, krila, vanjski, pivoti), mjesto igrača u ekipi te upozorenje **Pad forme** kad je zadnje mjerenje osjetno slabije od prethodnog (sprint/T-test ≥ 3 %, skok u dalj ≥ 4 %, CMJ ≥ 6 %, bench/čučanj ≥ 7 %, yo-yo ≥ 10 %, beep ≥ pola razine, masno tkivo +2). U profilu igrača kondicija i opterećenje su zajedno.
 
 ## HRS: raspored, rezultati i ljestvica
 
