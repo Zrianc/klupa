@@ -11,20 +11,30 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
-      - name: Preuzmi skripte i podatke utakmice
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preuzmi podatke odigranih utakmica lige
         run: |
-          set +e
-          UA="GRK-Varazdin-Klupa (provjera formata, jednokratno)"
-          mkdir -p p && cd p
-          curl -sL -A "$UA" "https://hrs.hr/utakmica/?utakmica=1653068" -o page.html
-          curl -sL -A "$UA" "https://api.hrs.hr/score/scripts/match.js" -o match.js
-          curl -sL -A "$UA" "https://www.sportinfocentar2.com/livescore/unistat/sportinfoTablice.js?ver=9" -o sportinfoTablice.js
-          grep -oE 'https?://[^"'"'"' )`]+' match.js | sort -u > match-urls.txt
-          grep -oE '(api\.hrs\.hr|sportinfocentar2\.com)[^"'"'"' )`]*' match.js sportinfoTablice.js page.html | sort -u > all-urls.txt
-          for u in "https://api.hrs.hr/score/match/1653068" "https://api.hrs.hr/score/utakmica/1653068" "https://api.hrs.hr/ed/utakmica/1653068" "https://api.hrs.hr/score/matches/1653068"; do
-            f=$(echo "$u" | tr '/:' '__'); curl -sL -A "$UA" "$u" -o "$f.txt"; echo "$u -> $(wc -c < "$f.txt") B"
-          done
-          ls -la
+          mkdir -p p
+          cat > /tmp/dl.mjs <<'JS'
+          import { writeFile } from "node:fs/promises";
+          import { parseCompetition } from "./scripts/hrs-sync.mjs";
+          const UA = { "User-Agent": "GRK-Varazdin-Klupa (jednokratna provjera formata)" };
+          const B = "https://www.sportinfocentar2.com/coman/";
+          const comp = parseCompetition(await (await fetch(B + "natjecanje2005.js?" + Date.now(), { headers: UA })).text());
+          const ids = comp.lige.flatMap(l => l.utakmice || []).filter(m => m.st === 2).map(m => m.broj);
+          console.log("odigranih:", ids.length);
+          let ok = 0;
+          for (const id of ids) {
+            const r = await fetch(`${B}utakmice/${id}.js?${Date.now()}`, { headers: UA });
+            if (r.ok) { await writeFile(`p/${id}.js`, await r.text()); ok++; }
+            await new Promise(s => setTimeout(s, 300));
+          }
+          console.log("preuzeto:", ok);
+          JS
+          node /tmp/dl.mjs
       - name: Spremi u granu istraga
         run: |
           cd p && git init -q && git checkout -q -b istraga && git add -A
