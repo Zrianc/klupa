@@ -601,11 +601,13 @@ function sheetStep(step){const sh=S.sh;sh.step=step;const p=P(sh.pid);const m=S.
     html=`<div class="goal gp">${SPOTL.map((l,i)=>`<button data-a="s:${i}" aria-label="${SPOT[i]}">${l}</button>`).join('')}</div><div class="acts">${sh.type==='miss'?Object.entries(SPX).map(([k,l])=>sbtn('s:'+k,l)).join(''):''}${sbtn('s:','Preskoči','ghost')}</div>`}
   else if(step==='opp'){cls='';$('shSub').textContent='Broj protivničkog igrača (neobavezno)';const rec=[...new Set(m.events.filter(e=>e.on).map(e=>e.on).reverse())].slice(0,10);
     html=`<div class="row" style="margin:12px 0 0"><input id="shOn" type="number" inputmode="numeric" min="1" max="99" placeholder="broj" style="flex:1"><button class="pri" data-a="o:in">Spremi</button></div>${rec.length?`<div class="chips" style="margin-top:10px">${rec.map(n=>sbtn('o:'+n,'#'+n)).join('')}</div>`:''}<div class="acts">${sbtn('o:','Preskoči','ghost')}</div>`}
+  else if(step==='gk'){$('shSub').textContent='Kojem golmanu ide primljeni gol?';html=S.players.filter(x=>x.pos==='GK').sort(byNum).map(x=>sbtn('g:'+x.id,x.name,'a-save')).join('')+sbtn('g:','Bez golmana','ghost')}
   else if(step==='court'){cls='';$('shTitle').textContent='Tko je na terenu';const pl=[...S.players].sort(byPos);const n=pl.filter(x=>onCourt(m,x.id)).length;$('shSub').textContent=`${n} na terenu · dodirni za ulaz ili izlaz`;
     html=`<div class="chips" style="margin-top:8px">${pl.map((x,i)=>`${i===0||pl[i-1].pos!==x.pos?`<span class="chiph">${esc(POS[x.pos])}</span>`:''}<button aria-pressed="${onCourt(m,x.id)}" data-a="c:${esc(x.id)}">${esc(sur(x))}</button>`).join('')}</div><div class="acts">${sbtn('x:','Gotovo','pri')}</div>`}
   $('shActs').className=cls;$('shActs').innerHTML=html;$('sheet').hidden=false;const f=$('shActs').querySelector('input')||$('shActs').querySelector('button');if(f)f.focus()}
 function sheetClick(a){const sh=S.sh||{};const k=a[0],v=a.slice(2);
   if(k==='t'){if(v==='sub'){closeSheet();return addEvent(onCourt(S.matches[S.cur],sh.pid)?'out':'in',sh.pid)}sh.type=v;if(['goal','miss','save','conc'].includes(v))return sheetStep('zone');closeSheet();return addEvent(v,sh.pid)}
+  if(k==='g'){sh.pid=v||null;sh.type=v?'conc':'opp';sh.title='Gol protivnika'+(v?' · golman '+P(v).name:'');return sheetStep('zone')}
   if(k==='z'){sh.zone=v||null;return sheetStep('spot')}
   if(k==='s'){sh.spot=v===''?null:/^\d$/.test(v)?+v:v;return ['save','conc','opp'].includes(sh.type)?sheetStep('opp'):sheetFin()}
   if(k==='o'){sh.on=v==='in'?parseInt($('shOn').value,10)||null:v?+v:null;return sheetFin()}
@@ -773,7 +775,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.mdel){if(S.delAsk!==d.mdel){S.delAsk=d.mdel;renderStats();return}delete S.matches[d.mdel];if(S.cur===d.mdel)S.cur=null;S.delAsk=null;queue('m:'+d.mdel,'matches/'+d.mdel,null);render();return}
   switch(b.id){
     case 'bClock':return setRun(!S.run);
-    case 'bOpp':{const m=S.matches[S.cur];if(!m||m.ended)return;const gk=onCourtGK(m);return sheetOpen({pid:gk,type:gk?'conc':'opp',title:'Gol protivnika'+(gk?' · golman '+P(gk).name:''),step:'zone'})}
+    case 'bOpp':{const m=S.matches[S.cur];if(!m||m.ended)return;let gk=onCourtGK(m);if(!gk){const g=S.players.filter(p=>p.pos==='GK'&&!away(p.id));if(g.length===1)gk=g[0].id;else if(g.length>1)return sheetOpen({type:'conc',title:'Gol protivnika',step:'gk'})}return sheetOpen({pid:gk,type:gk?'conc':'opp',title:'Gol protivnika'+(gk?' · golman '+P(gk).name:''),step:'zone'})}
     case 'bCourt':{const m=S.matches[S.cur];if(!m||m.ended)return;return sheetOpen({step:'court'})}
     case 'bTO':return addEvent('to');
     case 'bOTO':return addEvent('oto');
