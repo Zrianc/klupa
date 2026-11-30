@@ -13,6 +13,7 @@ Trenutno je ovo **prototip** u jednoj HTML datoteci, bez build koraka i bez ovis
   - 2 minute (s odbrojavanjem na kartici igrača), žuti i crveni karton
   - poništavanje zadnjeg događaja i brisanje bilo kojeg događaja iz tijeka
 - **Statistika:** po utakmici ili za cijelu sezonu. Učinkovitost šuta po igraču i zoni, 7 m, obrane golmana (i po zonama), tehničke greške, isključenja.
+- **Treninzi:** datum, tip (tehnika, taktika, snaga, izdržljivost, brzina/agilnost, golmanski, kombinirani, regeneracija, prijateljska utakmica), trajanje, intenzitet (RPE), bilješka i prisutnost igrača. Pregled zadnjih 30 dana po tipu, tjedno opterećenje (RPE × min) i dolaznost po igraču.
 - **Kondicija:** mjerenja po datumu za svakog igrača:
   - tijelo: visina, težina, masno tkivo, BMI (izračunava se)
   - testovi: sprint 20/30 m, skok (CMJ), skok u dalj, beep test (razina/dionica), yo-yo IR1, T-test agilnosti, bench i čučanj 1RM
@@ -38,6 +39,7 @@ Model podataka:
 
 ```
 team/players     { list: [{ id, num, name, pos }] }
+team/trainings   { list: [{ id, date, type, dur, rpe, note, present: [pid] }] }
 team/fitness     { entries: [{ id, pid, date, v: { h, w, fat, s20, s30, cmj, beep, yoyo, lj, tt, bp, sq } }] }
                  (beep = razina + dionica/100, npr. 11/7 → 11.07)
 matches/<id>     { id, opp, date, home, clock, ended,
@@ -49,7 +51,8 @@ matches/<id>     { id, opp, date, home, clock, ended,
 ## Plan
 
 - [x] Kondicijski testovi i mjerenja tijela
-- [ ] Praćenje opterećenja na treninzima (RPE × trajanje)
+- [x] Treninzi, tipovi treninga, dolaznost i opterećenje (RPE × trajanje)
+- [ ] RPE po igraču (umjesto jednog za cijeli trening)
 - [ ] Evidencija treninga i dolazaka
 - [ ] Napredak igrača kroz sezonu (grafovi)
 - [ ] Pravi offline način rada (PWA, service worker)
