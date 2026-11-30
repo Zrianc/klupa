@@ -1,63 +1,96 @@
 # Klupa
 
-Aplikacija za rukometne trenere: momčad, statistika utakmice uživo, napredak igrača, a kasnije i kondicijska priprema.
+Aplikacija za rukometne trenere: momčad, utakmice uživo, statistika, taktika i polazi, treninzi, kondicija i kalendar sezone.
 
-Trenutno je ovo **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
+Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
 
 ## Što radi
 
-- **Momčad:** igrači se unose samo po poziciji (golman, krila, vanjski, pivot) i imenu, bez brojeva. Igrači su svugdje grupirani po pozicijama (utakmica, statistika, treninzi, kondicija).
-- **Utakmica uživo:** sat (2 × 30 min), rezultat, unos događaja dodirom na igrača:
-  - gol, promašaj, obrana i primljen gol, sa zonom (krilo, 6 m, 9 m, 7 m, kontra)
-  - asistencija, tehnička greška, ukradena lopta
-  - 2 minute (s odbrojavanjem na kartici igrača), žuti i crveni karton
-  - poništavanje zadnjeg događaja i brisanje bilo kojeg događaja iz tijeka
-- **Statistika:** po utakmici ili za cijelu sezonu. Učinkovitost šuta po igraču i zoni, 7 m, obrane golmana (i po zonama), tehničke greške, isključenja.
-- **Taktika i polazi:** ploča s terenom (napad, obrana 6:0/5:1/3:2:1/4:2, golman, lopta). Povlačenje igrača (lopta i strelice idu s njima), strelice za kretanje, dodavanje (lopta prelazi primatelju) i šut, više koraka po polazu i animacija. Postava po pozicijama iz vlastite momčadi (prezimena na ploči). Igrač više: obrana se automatski svede na 5 (5:0); igrač manje: makne se jedan napadač (zadano pivot, može se odabrati). Knjižnica polaza s vrstom (napad, kontra, igrač više/manje, obrana, prekidi) i opisom.
-- **Treninzi:** datum, tip (tehnika, taktika, snaga, izdržljivost, brzina/agilnost, golmanski, kombinirani, regeneracija, prijateljska utakmica), trajanje, intenzitet (RPE), bilješka i prisutnost igrača. Pregled zadnjih 30 dana po tipu, tjedno opterećenje (RPE × min) i dolaznost po igraču.
-- **Kondicija:** mjerenja po datumu za svakog igrača:
-  - tijelo: visina, težina, masno tkivo, BMI (izračunava se)
-  - testovi: sprint 20/30 m, skok (CMJ), skok u dalj, beep test (razina/dionica), yo-yo IR1, T-test agilnosti, bench i čučanj 1RM
-  - pregled momčadi sa zadnjim vrijednostima i promjenom od prethodnog mjerenja; povijest i trend po igraču
+- **Utakmica uživo**
+  - sat (2 × 30 min), rezultat, poluvrijeme
+  - tko je na terenu (ulazi i izlazi) i minutaža za svakog igrača
+  - time-outovi za obje ekipe (najviše 3)
+  - unos dodirom na igrača: gol, promašaj, obrana ili primljen gol, sa zonom šuta (krilo, 6 m, 9 m, 7 m, kontra) i dijelom gola (mreža 3 × 3, pogled iz polja; kod promašaja još pored/preko, okvir, blok)
+  - asistencija, tehnička greška, ukradena lopta, 2 minute (s odbrojavanjem), žuti i crveni karton
+  - gol protivnika se upisuje golmanu koji je na terenu, s brojem protivničkog strijelca
+- **Izvještaj utakmice:** rezultat i poluvrijeme, igrači s minutama, golmani, zone, tijek rezultata po 10 minuta, strijelci protivnika. Tekst se kopira za poruku.
+- **Kalendar:** planirane utakmice i treninzi (datum, vrijeme, dvorana). Utakmica se iz kalendara pokreće jednim dodirom, a trening se iz kalendara upisuje. Pregled sezone: pobjede, neriješene, porazi, gol razlika, sljedeća utakmica.
+- **Momčad:** igrači se unose po poziciji i imenu, bez brojeva. Igrači su svugdje grupirani po pozicijama. Nedostupni igrači su označeni.
+- **Profil igrača:**
+  - dostupnost: ozljeda, bolest, suspenzija ili odsutnost, s očekivanim povratkom i poviješću
+  - bilješke trenera
+  - statistika po utakmicama i šut-karta gola
+  - kondicija, dolaznost i opterećenje po tjednima
+- **Statistika:** po utakmici ili za sezonu
+  - šut po igraču i zoni, 7 m
+  - obrane golmana (po zonama i po dijelovima gola)
+  - šut-karta gola za naš šut i za golmane
+  - strijelci protivnika
+- **Taktika i polazi:**
+  - ploča s terenom: napad, obrana 6:0, 5:1, 3:2:1 ili 4:2, golman
+  - lopta je uvijek kod igrača i ide s njim; dodavanje je prebacuje primatelju
+  - strelice za kretanje, dodavanje i šut; više koraka po polazu i animacija
+  - postava iz vlastite momčadi po pozicijama
+  - igrač više ili manje automatski makne jednog obrambenog igrača ili napadača
+  - vidi se na koliko je treninga polaz uvježban
+- **Treninzi:**
+  - tip, trajanje, intenzitet (RPE) za ekipu ili za svakog igrača posebno, prisutnost (nedostupni nisu unaprijed označeni)
+  - sadržaj treninga: vježbe iz biblioteke i polazi
+  - pregled po tipu i tjedno opterećenje
+  - **opterećenje svakog igrača:** zadnjih 7 dana u odnosu na prosjek zadnja 4 tjedna, s upozorenjem na nagli skok (omjer > 1,5). Računa se tek s barem 3 tjedna podataka.
+  - dolaznost
+- **Biblioteka vježbi:** naziv, tip, trajanje i opis. Vježbe se jednim dodirom dodaju u trening.
+- **Kondicija:** visina, težina, masno tkivo, BMI, sprint 20/30 m, CMJ, skok u dalj, beep test, yo-yo IR1, T-test, bench i čučanj 1RM. Prikazuje se povijest i napredak.
 
 ## Pokretanje
 
-Otvori `index.html` u pregledniku. To je sve.
+Otvori `index.html` u pregledniku.
 
-Za testiranje na mobitelu u lokalnoj mreži:
+Za instalaciju na mobitel i rad bez interneta poslužuj mapu preko HTTPS-a, npr. GitHub Pages ili bilo koji statični hosting. Zatim u pregledniku na mobitelu odaberi "Dodaj na početni zaslon". `sw.js` sprema aplikaciju za rad bez interneta, a `manifest.webmanifest` i ikone omogućuju instalaciju.
+
+Lokalno testiranje:
 
 ```sh
 python3 -m http.server 8000
-# zatim na mobitelu otvori http://<IP-računala>:8000
+# zatim otvori http://localhost:8000
 ```
 
 ## Spremanje podataka
 
 - **Kao Claude artifact:** podaci idu u bazu koju claude.ai daje uz stranicu (`claude.use("db")`) i dijele se među uređajima.
-- **Samostalno** (npr. otvoreno iz ovog repozitorija): podaci ostaju u `localStorage` preglednika, samo na tom uređaju.
+- **Samostalno:** podaci ostaju u `localStorage` preglednika, samo na tom uređaju.
 
 Model podataka:
 
 ```
-team/players     { list: [{ id, name, pos }] }
-team/plays       { list: [{ id, name, cat, form, note, out: [ključ], missA, lineup: { a1..a6: pid }, frames: [{ pos: { a1..a6, d1..d6, g }, hold, ball: [x,y], arrows: [{ t, from, to?, x1, y1, x2, y2 }] }] }] }
-                 (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0; hold = igrač koji ima loptu, ball = položaj slobodne lopte)
-team/trainings   { list: [{ id, date, type, dur, rpe, note, present: [pid] }] }
+team/players     { list: [{ id, name, pos, note }] }
+team/injuries    { list: [{ id, pid, kind: inj|ill|sus|oth, what, from, to, note, done, back }] }
+team/trainings   { list: [{ id, date, type, dur, rpe, prpe: { pid: rpe }, note, present: [pid], drills: [id], plays: [id] }] }
+team/drills      { list: [{ id, name, type, dur, desc }] }
+team/calendar    { list: [{ id, kind: m|t, date, time, title, home, place, note, doneId }] }
 team/fitness     { entries: [{ id, pid, date, v: { h, w, fat, s20, s30, cmj, beep, yoyo, lj, tt, bp, sq } }] }
                  (beep = razina + dionica/100, npr. 11/7 → 11.07)
-matches/<id>     { id, opp, date, home, clock, ended,
-                   events: [{ id, t, type, pid, zone? }] }
+team/plays       { list: [{ id, name, cat, form, note, out: [ključ], missA, lineup: { a1..a6: pid },
+                   frames: [{ pos: { a1..a6, d1..d6, g }, hold, ball: [x,y], arrows: [{ t, from, to?, x1, y1, x2, y2 }] }] }] }
+                 (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0)
+matches/<id>     { id, opp, date, home, clock, ended, rpe,
+                   events: [{ id, t, type, pid, zone?, spot?, on? }] }
 ```
 
-`type` je jedan od: `goal`, `miss`, `save`, `conc`, `opp`, `ast`, `tf`, `st`, `two`, `yel`, `red`.
+Tipovi događaja (`type`): `goal`, `miss`, `save`, `conc`, `opp`, `ast`, `tf`, `st`, `two`, `yel`, `red`, `in`, `out`, `to`, `oto`.
+`spot` je 0–8 (mreža gola 3 × 3, red po red, pogled iz polja) ili `out`, `post`, `blk`. `on` je broj protivničkog igrača.
 
 ## Plan
 
-- [x] Kondicijski testovi i mjerenja tijela
-- [x] Treninzi, tipovi treninga, dolaznost i opterećenje (RPE × trajanje)
-- [ ] RPE po igraču (umjesto jednog za cijeli trening)
-- [ ] Evidencija treninga i dolazaka
-- [ ] Napredak igrača kroz sezonu (grafovi)
-- [ ] Pravi offline način rada (PWA, service worker)
-- [ ] Vlastiti backend (npr. Supabase, EU regija): računi, klubovi, više ekipa, uloge (trener, pomoćni, kondicijski, igrač)
+- [x] Momčad po pozicijama, utakmica uživo, statistika
+- [x] Taktika i polazi
+- [x] Treninzi, vježbe, opterećenje i upozorenja
+- [x] Kondicija
+- [x] Profil igrača, ozljede i dostupnost
+- [x] Šut-karta gola, minutaža, time-outovi, protivnik
+- [x] Izvještaj utakmice, kalendar
+- [x] Instalacija i rad bez interneta (PWA)
+- [ ] Vlastiti backend (npr. Supabase, EU regija): računi, klubovi, više ekipa, sigurnosne kopije
+- [ ] Uloge: glavni, pomoćni i kondicijski trener; pristup za igrače (vlastiti profil, RPE nakon treninga, potvrda dolaska)
 - [ ] GDPR: privole, posebno za maloljetne igrače i zdravstvene podatke
+- [ ] Podjela koda u više datoteka kad prototip preraste jednu stranicu
