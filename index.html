@@ -155,6 +155,7 @@ img.crest{border-radius:4px}
 .cday.sel{background:light-dark(#e6eefc,#18284a);border-color:var(--court2)}
 .mc{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:1px}
 .msc{font:700 11px "Barlow Condensed",sans-serif;color:#fff;border-radius:4px;padding:0 3px;line-height:1.35}.msc.w{background:var(--grn)}.msc.l{background:var(--red)}.msc.d{background:#8a94a8}
+.calLeg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 4px;font-size:13px}.calLeg span{display:inline-flex;align-items:center;gap:6px}.calLeg i{width:10px;height:10px;border-radius:50%;display:block}
 .tdots{display:flex;gap:3px;flex-wrap:wrap;justify-content:center}.tdots i{width:9px;height:9px;border-radius:50%;display:block}
 .dcard{margin-top:10px}.dhead{display:flex;gap:14px;align-items:center}.dscore{text-align:center;font-size:56px;margin-top:8px}.dscore i{color:var(--or);font-style:normal;padding:0 6px}
 .nxt{display:flex;gap:10px;align-items:center}
@@ -853,7 +854,8 @@ function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.
   const opps=[...new Set(mi.map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'hr'));
   $('clist').innerHTML=`<div class="calbar"><button class="ghost" data-cm="-1" aria-label="Prethodni mjesec">‹</button><h3>${MON[M-1]} ${Y}</h3><button class="ghost" data-cm="1" aria-label="Sljedeći mjesec">›</button><button class="ghost" data-cm="0">Danas</button><button class="pri" data-cadd="${esc(S.calSel||t)}">+ Dodaj</button></div>
     <div class="cgrid"><span>pon</span><span>uto</span><span>sri</span><span>čet</span><span>pet</span><span>sub</span><span>ned</span>${grid}</div>
-    <p class="note">Grb = utakmica (dodirni za detalje), točkice = treninzi u boji tipa. Dodirni prazan dan za dodavanje treninga ili prijateljske utakmice.</p>
+    <div class="calLeg"><span><b>Grb</b> = utakmica</span><span><span class="res w">&nbsp;</span>pobjeda</span><span><span class="res d">&nbsp;</span>neriješeno</span><span><span class="res l">&nbsp;</span>poraz</span><span style="flex-basis:100%;height:0"></span><span class="note" style="margin-right:-6px">Treninzi:</span>${Object.entries(TT).filter(([k])=>k!=='utk').map(([k,v])=>`<span><i style="background:${v[1]}"></i>${esc(v[0])}</span>`).join('')}</div>
+    <p class="note">Točkice su treninzi, boja označava tip. Dodirni dan za detalje ili prazan dan za dodavanje treninga ili prijateljske utakmice.</p>
     <div id="cday">${S.calSel?dayDetail(S.calSel):''}</div>
     <div class="kpis" style="margin-top:14px">
       ${me?`<div class="card kpi nxt">${crest(CLUB.name,44)}<div><div class="num" style="font-size:30px;white-space:nowrap">${esc(me.poz)}. mjesto</div><div class="l">${esc(me.b)} bodova · ${esc(S.hrs.natjecanje.naziv)}</div></div></div>`:''}
