@@ -13,7 +13,7 @@ Trenutno je ovo **prototip** u jednoj HTML datoteci, bez build koraka i bez ovis
   - 2 minute (s odbrojavanjem na kartici igrača), žuti i crveni karton
   - poništavanje zadnjeg događaja i brisanje bilo kojeg događaja iz tijeka
 - **Statistika:** po utakmici ili za cijelu sezonu. Učinkovitost šuta po igraču i zoni, 7 m, obrane golmana (i po zonama), tehničke greške, isključenja.
-- **Taktika i polazi:** ploča s terenom (napad, obrana 6:0/5:1/3:2:1/4:2, golman, lopta). Povlačenje igrača, strelice za kretanje, dodavanje i šut, više koraka po polazu i animacija. Postava po pozicijama iz vlastite momčadi (prezimena na ploči). Knjižnica polaza s vrstom (napad, kontra, igrač više/manje, obrana, prekidi) i opisom.
+- **Taktika i polazi:** ploča s terenom (napad, obrana 6:0/5:1/3:2:1/4:2, golman, lopta). Povlačenje igrača (lopta i strelice idu s njima), strelice za kretanje, dodavanje (lopta prelazi primatelju) i šut, više koraka po polazu i animacija. Postava po pozicijama iz vlastite momčadi (prezimena na ploči). Knjižnica polaza s vrstom (napad, kontra, igrač više/manje, obrana, prekidi) i opisom.
 - **Treninzi:** datum, tip (tehnika, taktika, snaga, izdržljivost, brzina/agilnost, golmanski, kombinirani, regeneracija, prijateljska utakmica), trajanje, intenzitet (RPE), bilješka i prisutnost igrača. Pregled zadnjih 30 dana po tipu, tjedno opterećenje (RPE × min) i dolaznost po igraču.
 - **Kondicija:** mjerenja po datumu za svakog igrača:
   - tijelo: visina, težina, masno tkivo, BMI (izračunava se)
@@ -40,8 +40,8 @@ Model podataka:
 
 ```
 team/players     { list: [{ id, name, pos }] }
-team/plays       { list: [{ id, name, cat, form, note, lineup: { a1..a6: pid }, frames: [{ pos: { a1..a6, d1..d6, g, ball: [x,y] }, arrows: [{ t, x1, y1, x2, y2 }] }] }] }
-                 (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0)
+team/plays       { list: [{ id, name, cat, form, note, lineup: { a1..a6: pid }, frames: [{ pos: { a1..a6, d1..d6, g }, hold, ball: [x,y], arrows: [{ t, from, to?, x1, y1, x2, y2 }] }] }] }
+                 (teren 200 × 200 = pola terena 20 × 20 m, gol na y = 0; hold = igrač koji ima loptu, ball = položaj slobodne lopte)
 team/trainings   { list: [{ id, date, type, dur, rpe, note, present: [pid] }] }
 team/fitness     { entries: [{ id, pid, date, v: { h, w, fat, s20, s30, cmj, beep, yoyo, lj, tt, bp, sq } }] }
                  (beep = razina + dionica/100, npr. 11/7 → 11.07)
