@@ -13,7 +13,8 @@ Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
   - tko je na terenu (ulazi i izlazi) i minutaža za svakog igrača
   - time-outovi za obje ekipe (najviše 3)
   - unos dodirom na igrača: gol, promašaj, obrana ili primljen gol, sa zonom šuta (krilo, 6 m, 9 m, 7 m, kontra) i dijelom gola (mreža 3 × 3, pogled iz polja; kod promašaja još pored/preko, okvir, blok)
-  - asistencija, tehnička greška, ukradena lopta, 2 minute (s odbrojavanjem), žuti i crveni karton
+  - asistencija, tehnička greška, ukradena lopta, blok, izboren i skrivljen 7 m, 2 minute (s odbrojavanjem), žuti i crveni karton
+  - isključenje protivnika ("2′ protivnik"), pa semafor pokazuje brojčano stanje (npr. 6:5)
   - gol protivnika se upisuje golmanu koji je na terenu, s brojem protivničkog strijelca
 - **Izvještaj utakmice:** rezultat i poluvrijeme, igrači s minutama, golmani, zone, tijek rezultata po 10 minuta, strijelci protivnika. Tekst se kopira za poruku.
 - **Kalendar:** mjesečni kalendar s grbom protivnika na danu utakmice (i rezultatom kad je odigrana) i točkicama za treninge. Klik na dan otvara sve detalje utakmice ili treninga. Grb kluba se dodaje kao slika; bez slike se prikazuje znak s inicijalima. Planirane utakmice i treninzi (datum, vrijeme, dvorana). Utakmica se iz kalendara pokreće jednim dodirom, a trening se iz kalendara upisuje. Pregled sezone: pobjede, neriješene, porazi, gol razlika, sljedeća utakmica.
@@ -28,6 +29,10 @@ Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
   - obrane golmana (po zonama i po dijelovima gola)
   - šut-karta gola za naš šut i za golmane
   - strijelci protivnika
+  - napadi: učinkovitost, pozicijski napad i kontra, napad protivnika
+  - brojčano stanje: jednak broj igrača, igrač više, igrač manje
+  - plus/minus po igraču (gol razlika dok je na terenu)
+  - ocjena igrača po utakmici i **najboljih 7** po pozicijama; igrač utakmice u izvještaju
 - **Taktika i polazi:**
   - ploča s terenom: napad, obrana 6:0, 5:1, 3:2:1 ili 4:2, golman
   - lopta je uvijek kod igrača i ide s njim; dodavanje je prebacuje primatelju
@@ -90,7 +95,9 @@ matches/<id>     { id, opp, date, home, clock, ended, rpe,
                    events: [{ id, t, type, pid, zone?, spot?, on? }] }
 ```
 
-Tipovi događaja (`type`): `goal`, `miss`, `save`, `conc`, `opp`, `ast`, `tf`, `st`, `two`, `yel`, `red`, `in`, `out`, `to`, `oto`.
+Tipovi događaja (`type`): `goal`, `miss`, `save`, `conc`, `opp`, `ast`, `tf`, `st`, `blk`, `s7w`, `s7c`, `two`, `yel`, `red`, `o2`, `in`, `out`, `to`, `oto`.
+
+Ocjena igrača: gol +1, asistencija i ukradena lopta +0,7, blok i izboren 7 m +0,5, obrana +1; promašaj −0,5, primljeni gol (golman) −0,4, tehnička i 2 minute −1, skrivljen 7 m −0,5, crveni −2.
 `spot` je 0–8 (mreža gola 3 × 3, red po red, pogled iz polja) ili `out`, `post`, `blk`. `on` je broj protivničkog igrača.
 
 ## Plan
