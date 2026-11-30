@@ -1,5 +1,5 @@
 // Klupa service worker: the app shell works offline; data lives in localStorage.
-const CACHE = 'klupa-v1';
+const CACHE = 'klupa-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -16,6 +16,9 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  // Firebase (login, database) and other services talk to the network directly; only the app, fonts and the Firebase library are cached.
+  const own = req.url.startsWith(self.location.origin), lib = /fonts\.g|gstatic\.com\/firebasejs/.test(req.url);
+  if (!own && !lib) return;
   if (req.mode === 'navigate') {
     e.respondWith(fetch(req).then(r => {
       const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r;
@@ -23,7 +26,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => {
-    if (r.ok && (req.url.startsWith(self.location.origin) || req.url.includes('fonts.g'))) {
+    if (r.ok) {
       const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy));
     }
     return r;
