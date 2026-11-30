@@ -14,7 +14,7 @@ Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
   - asistencija, tehnička greška, ukradena lopta, 2 minute (s odbrojavanjem), žuti i crveni karton
   - gol protivnika se upisuje golmanu koji je na terenu, s brojem protivničkog strijelca
 - **Izvještaj utakmice:** rezultat i poluvrijeme, igrači s minutama, golmani, zone, tijek rezultata po 10 minuta, strijelci protivnika. Tekst se kopira za poruku.
-- **Kalendar:** planirane utakmice i treninzi (datum, vrijeme, dvorana). Utakmica se iz kalendara pokreće jednim dodirom, a trening se iz kalendara upisuje. Pregled sezone: pobjede, neriješene, porazi, gol razlika, sljedeća utakmica.
+- **Kalendar:** mjesečni kalendar s grbom protivnika na danu utakmice (i rezultatom kad je odigrana) i točkicama za treninge. Klik na dan otvara sve detalje utakmice ili treninga. Grb kluba se dodaje kao slika; bez slike se prikazuje znak s inicijalima. Planirane utakmice i treninzi (datum, vrijeme, dvorana). Utakmica se iz kalendara pokreće jednim dodirom, a trening se iz kalendara upisuje. Pregled sezone: pobjede, neriješene, porazi, gol razlika, sljedeća utakmica.
 - **Momčad:** igrači se unose po poziciji i imenu, bez brojeva. Igrači su svugdje grupirani po pozicijama. Nedostupni igrači su označeni.
 - **Profil igrača:**
   - dostupnost: ozljeda, bolest, suspenzija ili odsutnost, s očekivanim povratkom i poviješću
@@ -67,6 +67,7 @@ team/players     { list: [{ id, name, pos, note }] }
 team/injuries    { list: [{ id, pid, kind: inj|ill|sus|oth, what, from, to, note, done, back }] }
 team/trainings   { list: [{ id, date, type, dur, rpe, prpe: { pid: rpe }, note, present: [pid], drills: [id], plays: [id] }] }
 team/drills      { list: [{ id, name, type, dur, desc }] }
+clubs/<ključ>    { name, crest }   (grb kao mala slika, ključ = normalizirano ime kluba)
 team/calendar    { list: [{ id, kind: m|t, date, time, title, home, place, note, doneId }] }
 team/fitness     { entries: [{ id, pid, date, v: { h, w, fat, s20, s30, cmj, beep, yoyo, lj, tt, bp, sq } }] }
                  (beep = razina + dionica/100, npr. 11/7 → 11.07)
