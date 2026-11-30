@@ -398,14 +398,16 @@ function renderTeam(){const pv=$('ppos').value;$('ppos').innerHTML=Object.entrie
 
 /* ---------- stats ---------- */
 function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matches).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
-  const sel=S.statSel==='all'||!S.matches[S.statSel]?ms:[S.matches[S.statSel]];const evs=sel.flatMap(m=>m.events);
-  const tot=sel.reduce((a,m)=>{const s=score(m);a.us+=s.us;a.them+=s.them;return a},{us:0,them:0});const all=stat(evs);
+  const sel=S.statSel==='all'||!S.matches[S.statSel]?ms:[S.matches[S.statSel]];const valid=new Set(S.players.map(p=>p.id));
+  /* only players who are in the squad now; events of removed players no longer count */
+  const evs=sel.flatMap(m=>m.events).filter(e=>e.pid?valid.has(e.pid):e.type==='opp');
+  const tot={us:evs.filter(e=>e.type==='goal').length,them:evs.filter(e=>e.type==='conc'||e.type==='opp').length};const all=stat(evs);
   const fp=S.players.filter(p=>p.pos!=='GK').map(p=>({p,s:stat(evs,p.id)})).sort((a,b)=>pc(a.p,b.p)||b.s.g-a.s.g||byNum(a.p,b.p));
   const gks=S.players.filter(p=>p.pos==='GK').map(p=>({p,s:stat(evs,p.id)}));
   const zones=ZONES.map(z=>{const e=evs.filter(x=>x.zone===z&&(x.type==='goal'||x.type==='miss'));return{z,a:e.length,g:e.filter(x=>x.type==='goal').length}});const zmax=Math.max(1,...zones.map(z=>z.a));
   v.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:0"><h2 style="margin:0">Statistika</h2>
     <select id="ssel" style="width:auto;max-width:100%"><option value="all">Sve utakmice (${ms.length})</option>${ms.map(m=>{const s=score(m);return `<option value="${esc(m.id)}"${S.statSel===m.id?' selected':''}>${esc(m.date||'')} · ${esc(m.opp)} ${s.us}:${s.them}</option>`}).join('')}</select></div>
-    ${!evs.length?'<p class="empty">Još nema podataka. Odigraj i unesi utakmicu pa se ovdje pojavljuje statistika.</p>':`
+    ${!S.players.length?'<p class="empty">Nema igrača u momčadi. Statistika se pojavi kad dodaš igrače u kartici Momčad i upišeš utakmicu.</p>':!evs.some(e=>e.pid)?'<p class="empty">Još nema podataka za igrače iz momčadi. Odigraj i unesi utakmicu pa se ovdje pojavljuje statistika.</p>':`
     <div class="kpis"><div class="card kpi"><div class="num">${tot.us}:${tot.them}</div><div class="l">Golovi dani : primljeni</div></div>
       <div class="card kpi"><div class="num">${pct(all.g,all.sh)}</div><div class="l">Učinkovitost šuta (${all.g}/${all.sh})</div></div>
       <div class="card kpi"><div class="num">${pct(all.sv,all.sv+all.conc)}</div><div class="l">Obrane golmana (${all.sv}/${all.sv+all.conc})</div></div>
