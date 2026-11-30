@@ -1,5 +1,7 @@
 # Klupa
 
+Verzija za **GRK Varaždin** (1. HRL Sjever).
+
 Aplikacija za rukometne trenere: momčad, utakmice uživo, statistika, taktika i polazi, treninzi, kondicija i kalendar sezone.
 
 Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
@@ -41,6 +43,16 @@ Ovo je **prototip** u jednoj HTML datoteci, bez build koraka i bez ovisnosti.
   - dolaznost
 - **Biblioteka vježbi:** naziv, tip, trajanje i opis. Vježbe se jednim dodirom dodaju u trening.
 - **Kondicija:** visina, težina, masno tkivo, BMI, sprint 20/30 m, CMJ, skok u dalj, beep test, yo-yo IR1, T-test, bench i čučanj 1RM. Prikazuje se povijest i napredak.
+
+## HRS: raspored, rezultati i ljestvica
+
+Službeni podaci 1. HRL Sjever preuzimaju se s HRS-a (Sportinfo centar, `natjecanje2005.js`), istim postupkom kao na web stranici kluba (`Zrianc/grk-varazdin`).
+
+- `scripts/hrs-sync.mjs` preuzme natjecanje, izdvoji utakmice GRK Varaždina, izračuna ljestvicu (2-1-0, međusobni susreti, gol razlika) i preuzme grbove klubova.
+- `scripts/crests.py` smanji grbove na 96 px, da `hrs.json` ostane malen.
+- `.github/workflows/hrs.yml` to radi svaka 3 sata, a vikendom navečer svaki sat. Rezultat je `hrs.json` u repozitoriju.
+- Aplikacija čita `hrs.json`: utakmice i rezultati u kalendaru (s kolom, vremenom i dvoranom), ljestvica, grbovi i sljedeća utakmica na ekranu utakmice. Utakmica s HRS-a pokreće se jednim dodirom i povezana je sa službenim podacima.
+- **Nova sezona:** HRS otvara novo natjecanje s novim brojem. Promijeni `natjecanje` u `CFG` na vrhu `scripts/hrs-sync.mjs` (broj s adrese `hrs.hr/natjecanje/?natjecanje=…`).
 
 ## Pokretanje
 

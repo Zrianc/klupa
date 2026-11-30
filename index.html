@@ -161,6 +161,11 @@ label.btn:focus-within{outline:3px solid var(--or)}
 input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:left}
 input::-webkit-date-and-time-value{text-align:left}
 @media(max-width:600px){.cday{min-height:64px;padding:3px 2px}.cday .crest{width:32px!important;height:32px!important}.cday{gap:2px}.calbar h3{font-size:22px;min-width:0}}
+.brand{display:flex;align-items:center;gap:10px}.brand small{font:600 15px Barlow,sans-serif;opacity:.85;margin-left:4px}#brandCrest img{width:34px;height:34px;display:block}
+.vs{display:flex;gap:4px;flex:none}
+table.lt tr.us td{background:light-dark(#fff3e6,#2a1d10);font-weight:700}
+.lclub{display:inline-flex;align-items:center;gap:8px}
+.hnext{display:flex;gap:12px;align-items:center;margin-bottom:14px}
 .up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--muted)}
 .dl{font-size:12px;display:block;white-space:nowrap}
 tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}tr.sel td{background:light-dark(#e6eefc,#18284a)}
@@ -172,7 +177,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
 </head>
 <body>
 <header class="top">
-  <h1>Klupa<b>.</b></h1>
+  <h1 class="brand"><span id="brandCrest"></span><span>Klupa<b>.</b> <small>GRK Varaždin</small></span></h1>
   <nav class="tabs">
     <a href="#utakmica" data-v="utakmica">Utakmica</a>
     <a href="#kalendar" data-v="kalendar">Kalendar</a>
@@ -306,7 +311,7 @@ const ALAB=['LK','LV','SV','DV','DK','PIV'];
 const APOS=[[14,24],[48,112],[100,128],[152,112],[186,24],[100,74]];
 const TT={teh:['Tehnika','#1fa36b'],tak:['Taktika','#1259c3'],sna:['Snaga','#e0362c'],izd:['Izdržljivost','#ff7a1a'],brz:['Brzina / agilnost','#f5b800'],gol:['Golmanski','#7b4fd6'],kom:['Kombinirani','#0aa3b5'],reg:['Regeneracija','#8a94a8'],utk:['Prijateljska utakmica','#c2185b']};
 const MET=[{k:'h',l:'Visina',u:'cm',d:0},{k:'w',l:'Težina',u:'kg',d:0},{k:'fat',l:'Masno tkivo',u:'%',d:-1},{k:'s20',l:'Sprint 20 m',u:'s',d:-1},{k:'s30',l:'Sprint 30 m',u:'s',d:-1},{k:'cmj',l:'Skok (CMJ)',u:'cm',d:1},{k:'beep',l:'Beep test',u:'razina/dionica',d:1,beep:1},{k:'yoyo',l:'Yo-yo IR1',u:'m',d:1},{k:'lj',l:'Skok u dalj',u:'cm',d:1},{k:'tt',l:'T-test agilnost',u:'s',d:-1},{k:'bp',l:'Bench 1RM',u:'kg',d:1},{k:'sq',l:'Čučanj 1RM',u:'kg',d:1}];
-const S={clubs:{},calM:null,calSel:null,inj:[],drills:[],cal:[],prof:null,sh:null,rep:null,trD:null,trPl:null,trP:{},trCal:null,calView:'up',drEdit:null,plays:[],tp:null,tf:0,tm:'move',tdrag:null,tanim:0,tr:[],trAtt:null,trEdit:null,fit:[],fitSel:null,players:[],matches:{},cur:null,run:false,tick0:0,mode:'local',editId:null,statSel:'all',delAsk:null};
+const S={hrs:null,clubs:{},calM:null,calSel:null,inj:[],drills:[],cal:[],prof:null,sh:null,rep:null,trD:null,trPl:null,trP:{},trCal:null,calView:'up',drEdit:null,plays:[],tp:null,tf:0,tm:'move',tdrag:null,tanim:0,tr:[],trAtt:null,trEdit:null,fit:[],fitSel:null,players:[],matches:{},cur:null,run:false,tick0:0,mode:'local',editId:null,statSel:'all',delAsk:null};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -353,7 +358,8 @@ function susLeft(m,pid){const c=clock();let left=0;for(const e of m.events)if(e.
 /* ---------- live match ---------- */
 function renderLive(){const v=$('v-utakmica');if(S.rep&&S.matches[S.rep])return renderReport(v,S.matches[S.rep]);const m=S.matches[S.cur];
   if(!m){const list=Object.values(S.matches).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
-    v.innerHTML=`<h2>Nova utakmica</h2><div class="card"><form class="form mform" id="mform">
+    const nh=((S.hrs&&S.hrs.utakmice)||[]).filter(x=>x.r1==null&&x.datum>=addDays(today(),-1)&&!Object.values(S.matches).some(m=>m.hrsId===x.id)).sort((a,b)=>(a.datum+a.vrijeme).localeCompare(b.datum+b.vrijeme))[0];
+    v.innerHTML=`${nh?`<div class="card hnext"><span class="vs">${crest(nh.domaci,44)}${crest(nh.gosti,44)}</span><div style="flex:1"><div class="note">Sljedeća utakmica · ${esc(S.hrs.natjecanje.naziv)}${nh.kolo?', '+esc(nh.kolo)+'. kolo':''}</div><b>${esc(nh.domaci)} – ${esc(nh.gosti)}</b><div class="note">${esc(dmy(nh.datum))}${nh.vrijeme?' u '+esc(nh.vrijeme):''} · ${esc(nh.dvorana||'')}</div></div><button class="pri" data-hstart="${esc(nh.id)}">Započni</button></div>`:''}<h2>Nova utakmica</h2><div class="card"><form class="form mform" id="mform">
       <label class="w">Protivnik<input id="mopp" required maxlength="40" placeholder="npr. RK Zagreb"></label>
       <label>Datum<input id="mdate" type="date" value="${new Date().toISOString().slice(0,10)}"></label>
       <label>Mjesto<select id="mhome"><option value="1">Doma</option><option value="0">Vani</option></select></label>
@@ -365,7 +371,7 @@ function renderLive(){const v=$('v-utakmica');if(S.rep&&S.matches[S.rep])return 
   v.innerHTML=`<div class="board">
     <svg class="court" viewBox="0 0 200 260" aria-hidden="true"><g fill="none" stroke="#fff" stroke-width="3"><rect x="160" y="0" width="40" height="260"/><path d="M200 40 A90 90 0 0 0 110 130 A90 90 0 0 0 200 220"/><path d="M200 10 A120 120 0 0 0 80 130 A120 120 0 0 0 200 250" stroke-dasharray="10 8"/><line x1="93" y1="122" x2="93" y2="138"/></g><rect x="188" y="110" width="12" height="40" fill="var(--or)"/></svg>
     <div class="meta">${m.home?'Doma':'Vani'} · ${esc(m.date||'')} · ${c<1800?'1.':'2.'} poluvrijeme${m.ended?' · završeno':''}</div>
-    <div class="score"><div class="t">Mi</div><div class="n num">${s.us}<i>:</i>${s.them}</div><div class="t">${crest(m.opp,40)}<br>${esc(m.opp)}</div></div>
+    <div class="score"><div class="t">${crest(CLUB.name,40)}<br>${esc(CLUB.short)}</div><div class="n num">${s.us}<i>:</i>${s.them}</div><div class="t">${crest(m.opp,40)}<br>${esc(m.opp)}</div></div>
     <div class="ctrl"><span class="clock num" id="clk">${fmt(c)}</span>
       <button class="${S.run?'':'pri'}" id="bClock">${S.run?'Pauza':'Start'}</button>
       <button id="bOpp">+ Gol protivnika</button><button id="bUndo">Poništi zadnje</button></div>
@@ -646,14 +652,14 @@ function repLines(m){const s=score(m),hs=halfScore(m);const res=s.us>s.them?'Pob
   const gk=pl.filter(p=>p.pos==='GK').map(p=>({p,s:stat(m.events,p.id)})).filter(x=>x.s.sv+x.s.conc);const all=stat(m.events);
   const seg=[0,1,2,3,4,5].map(i=>{const e=m.events.filter(x=>x.t<(i+1)*600);return `${(i+1)*10}′ ${e.filter(x=>x.type==='goal').length}:${e.filter(x=>x.type==='conc'||x.type==='opp').length}`});
   return{s,hs,res,sc,gk,all,seg}}
-function repText(m){const r=repLines(m);const L=[`${m.home?'Doma':'Vani'} · ${dmy(m.date)}`,`Mi – ${m.opp} ${r.s.us}:${r.s.them} (${r.hs.us}:${r.hs.them}) · ${r.res}`,'',
+function repText(m){const r=repLines(m);const L=[`${m.home?'Doma':'Vani'} · ${dmy(m.date)}`,(m.home?`${CLUB.name} – ${m.opp} ${r.s.us}:${r.s.them} (${r.hs.us}:${r.hs.them})`:`${m.opp} – ${CLUB.name} ${r.s.them}:${r.s.us} (${r.hs.them}:${r.hs.us})`)+` · ${r.res}`,'',
   'Strijelci: '+(r.sc.filter(x=>x.s.g).map(x=>`${x.p.name} ${x.s.g}${x.s.s7?` (7m ${x.s.g7}/${x.s.s7})`:''}`).join(', ')||'–'),
   'Golmani: '+(r.gk.map(x=>`${x.p.name} ${x.s.sv}/${x.s.sv+x.s.conc} (${pct(x.s.sv,x.s.sv+x.s.conc)})`).join(', ')||'–'),
   `Šut: ${r.all.g}/${r.all.sh} (${pct(r.all.g,r.all.sh)}) · 7 m: ${r.all.g7}/${r.all.s7} · Tehničke: ${r.all.tf} · Isključenja: ${r.all.two}`,
   'Tijek: '+r.seg.join(' · ')];return L.join('\n')}
 function renderReport(v,m){const r=repLines(m);const z=ZONES.map(zn=>{const e=m.events.filter(x=>x.zone===zn&&(x.type==='goal'||x.type==='miss'));return[zn,e.filter(x=>x.type==='goal').length,e.length]}).filter(x=>x[2]);
   v.innerHTML=`<div class="rep"><div class="row" style="margin-top:0;justify-content:space-between"><button class="ghost" id="repBack">← Natrag</button><button class="pri" id="repCopy">Kopiraj kao tekst</button></div>
-  <div class="board"><div class="meta">${m.home?'Doma':'Vani'} · ${esc(dmy(m.date))} · ${r.res}</div><div class="score"><div class="t">Mi</div><div class="n num">${r.s.us}<i>:</i>${r.s.them}</div><div class="t">${crest(m.opp,40)}<br>${esc(m.opp)}</div></div><div class="meta">Poluvrijeme ${r.hs.us}:${r.hs.them} · Time-out ${cnt(m,'to')}:${cnt(m,'oto')}</div></div>
+  <div class="board"><div class="meta">${m.home?'Doma':'Vani'} · ${esc(dmy(m.date))} · ${r.res}</div><div class="score"><div class="t">${crest(CLUB.name,40)}<br>${esc(CLUB.short)}</div><div class="n num">${r.s.us}<i>:</i>${r.s.them}</div><div class="t">${crest(m.opp,40)}<br>${esc(m.opp)}</div></div><div class="meta">Poluvrijeme ${r.hs.us}:${r.hs.them} · Time-out ${cnt(m,'to')}:${cnt(m,'oto')}</div></div>
   <div class="kpis"><div class="card kpi"><div class="num">${pct(r.all.g,r.all.sh)}</div><div class="l">Šut (${r.all.g}/${r.all.sh})</div></div><div class="card kpi"><div class="num">${pct(r.all.sv,r.all.sv+r.all.conc)}</div><div class="l">Obrane (${r.all.sv}/${r.all.sv+r.all.conc})</div></div><div class="card kpi"><div class="num">${r.all.g7}/${r.all.s7}</div><div class="l">7 metara</div></div><div class="card kpi"><div class="num">${r.all.tf} · ${r.all.two}</div><div class="l">Tehničke · isključenja</div></div></div>
   <h3>Igrači</h3>${r.sc.length?`<div class="scroll"><table><thead><tr><th>Igrač</th><th class="r">Min</th><th class="r">Gol/šut</th><th class="r">7 m</th><th class="r">Ast</th><th class="r">TG</th><th class="r">2′</th></tr></thead><tbody>${r.sc.map(({p,s},i,a)=>`${ghr(a,i,7,x=>x.p)}<tr><td>${esc(p.name)}</td><td class="r">${Math.round(minutes(m,p.id)/60)||'–'}</td><td class="r">${s.g}/${s.sh}</td><td class="r">${s.g7}/${s.s7}</td><td class="r">${s.ast}</td><td class="r">${s.tf}</td><td class="r">${s.two}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nema upisanih šuteva.</p>'}
   ${r.gk.length?`<h3>Golmani</h3><table><thead><tr><th>Golman</th><th class="r">Min</th><th class="r">Obrane</th><th class="r">%</th></tr></thead><tbody>${r.gk.map(({p,s})=>`<tr><td>${esc(p.name)}</td><td class="r">${Math.round(minutes(m,p.id)/60)||'–'}</td><td class="r">${s.sv}/${s.sv+s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table>`:''}
@@ -686,48 +692,75 @@ function renderDrills(){if(!$('dtype').options.length)$('dtype').innerHTML=Objec
 function drReset(){S.drEdit=null;$('dform').reset();$('ddur').value=15;$('dsubmit').textContent='Dodaj vježbu';$('dcancel').hidden=true}
 
 /* ---------- calendar ---------- */
-const WD=['ned','pon','uto','sri','čet','pet','sub'];
-function calItems(){const it=[];const linked=new Set();
-  for(const c of S.cal){if(c.doneId)linked.add(c.doneId);it.push({k:c.kind,date:c.date,time:c.time,cal:c,ref:c.doneId?(c.kind==='m'?S.matches[c.doneId]:S.tr.find(t=>t.id===c.doneId)):null})}
-  for(const m of Object.values(S.matches))if(!linked.has(m.id))it.push({k:'m',date:m.date,ref:m});
-  for(const t of S.tr)if(!linked.has(t.id))it.push({k:'t',date:t.date,ref:t});
-  return it.filter(x=>x.date)}
-function calRow(x){const d=new Date(x.date+'T12:00:00');const c=x.cal||{};const when=`<span class="when">${WD[d.getDay()]}<b>${d.getDate()}.</b>${esc(c.time||'')}</span>`;
-  if(x.k==='m'){const m=x.ref;let st='';if(m){const s=score(m);const r=s.us>s.them?'w':s.us<s.them?'l':'d';st=m.ended?` <span class="res ${r}">${s.us}:${s.them}</span>`:' · u tijeku'}
-    const title=m?m.opp:c.title;const home=m?m.home:c.home;
-    return `<li>${when}<span class="mc">${crest(title,34)}</span><span class="tx"><b>${esc(title)}</b> · ${home?'doma':'vani'}${st}${c.place?`<br><span class="note">${esc(c.place)}</span>`:''}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</span>
-      ${m?(m.ended?`<button data-rep="${esc(m.id)}">Izvještaj</button>`:`<button data-open="${esc(m.id)}">Nastavi</button>`):`<button class="pri" data-cstart="${esc(c.id)}">Započni</button><button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button>`}</li>`}
-  const t=x.ref;const ty=t?t.type:c.title;
-  return `<li>${when}<span class="tx"><span class="dot" style="background:${(TT[ty]||['','#888'])[1]}"></span><b>Trening · ${esc((TT[ty]||[ty])[0])}</b>${t?` · ${esc(t.dur)} min · ${(t.present||[]).length} igrača`:''}${c.place?`<br><span class="note">${esc(c.place)}</span>`:''}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</span>
-    ${t?`<span class="note">odrađen</span>`:`<button data-ctrain="${esc(c.id)}">Upiši</button><button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button>`}</li>`}
-/* club crests: one small image per opponent, keyed by normalised name */
+/* ---------- our club ---------- */
+const CLUB={name:'GRK Varaždin',short:'Varaždin',hall:'Arena Varaždin',crest:'data:image/webp;base64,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'};
+const CLUB_SKIP=['rk','hrk','zrk','mrk','grk','kk','nk','hk','sd','club','klub','1930'];
 const ckey=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)||'klub';
-const CREST_SKIP=['rk','hrk','zrk','mrk','grk','kk','nk','hk','sd','club','klub'];
-function crest(name,size=32){const c=S.clubs[ckey(name)];
-  if(c&&typeof c.crest==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,/.test(c.crest))return `<img class="crest" src="${c.crest}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px">`;
-  const w=String(name||'?').split(/\s+/).filter(x=>x&&!CREST_SKIP.includes(x.toLowerCase().replace(/[^a-zčćđšž]/g,'')));const ini=((w[0]||name||'?')[0]+((w[1]||'')[0]||'')).toUpperCase();
+const core=n=>ckey(n).split('-').filter(w=>w&&!CLUB_SKIP.includes(w)).join('-');
+function sameClub(a,b){const x=core(a),y=core(b);if(!x||!y)return false;return x===y||x.startsWith(y+'-')||y.startsWith(x+'-')||x.split('-')[0]===y.split('-')[0]&&(x.split('-')[0].length>4)}
+const isUs=n=>sameClub(n,CLUB.name);
+const okImg=s=>typeof s==='string'&&/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(s);
+const imgTag=(src,size)=>`<img class="crest" src="${src}" alt="" width="${size}" height="${size}" style="width:${size}px;height:${size}px">`;
+
+/* ---------- HRS: official fixtures, results and table (hrs.json, refreshed by GitHub Actions) ---------- */
+function loadHrs(){try{const c=JSON.parse(localStorage.getItem('klupa:hrs')||'null');if(c&&Array.isArray(c.utakmice))S.hrs=c}catch(e){}
+  fetch('hrs.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(d=>{if(d&&Array.isArray(d.utakmice)&&Array.isArray(d.ljestvica)){S.hrs=d;try{localStorage.setItem('klupa:hrs',JSON.stringify(d))}catch(e){}render()}}).catch(()=>{})}
+const hOpp=h=>h.mi==='doma'?h.gosti:h.domaci;
+const hOppId=h=>h.mi==='doma'?h.gostiId:h.domaciId;
+function hrsCrest(name){if(!S.hrs)return null;const r=(S.hrs.ljestvica||[]).find(x=>sameClub(x.club,name));const g=r&&S.hrs.grbovi&&S.hrs.grbovi[r.id];return okImg(g)?g:null}
+
+/* club crests: uploaded by the coach > HRS > initials */
+function crest(name,size=32){if(isUs(name)&&okImg(CLUB.crest))return imgTag(CLUB.crest,size);
+  const c=S.clubs[ckey(name)];if(c&&okImg(c.crest))return imgTag(c.crest,size);const h=hrsCrest(name);if(h)return imgTag(h,size);
+  const w=String(name||'?').split(/\s+/).filter(x=>x&&!CLUB_SKIP.includes(ckey(x)));const ini=((w[0]||name||'?')[0]+((w[1]||'')[0]||'')).toUpperCase();
   let hsh=0;for(const ch of ckey(name))hsh=(hsh*31+ch.charCodeAt(0))%360;
   return `<span class="crest ini" style="width:${size}px;height:${size}px;font-size:${Math.round(size*.4)}px;--h:${hsh}" aria-hidden="true">${esc(ini)}</span>`}
 function setCrest(name,file){if(!file||!/^image\//.test(file.type))return toast('Odaberi sliku grba');const url=URL.createObjectURL(file);const img=new Image();
   img.onload=()=>{const s=112,cv=document.createElement('canvas');cv.width=cv.height=s;const g=cv.getContext('2d');const r=Math.min(s/img.width,s/img.height);const w=img.width*r,hh=img.height*r;g.drawImage(img,(s-w)/2,(s-hh)/2,w,hh);URL.revokeObjectURL(url);
     let d=cv.toDataURL('image/webp',.85);if(!d.startsWith('data:image/webp'))d=cv.toDataURL('image/png');const k=ckey(name);S.clubs[k]={name,crest:d};queue('club:'+k,'clubs/'+k,{name,crest:d});render();toast('Grb spremljen: '+name)};
   img.onerror=()=>{URL.revokeObjectURL(url);toast('Ta slika se ne može otvoriti')};img.src=url}
-const crestBtn=(name,label)=>`<label class="btn">${label||(S.clubs[ckey(name)]?'Promijeni grb':'Dodaj grb')}<input type="file" accept="image/*" data-crest="${esc(name)}" hidden></label>`;
+const crestBtn=(name,label)=>`<label class="btn">${label||(S.clubs[ckey(name)]||hrsCrest(name)||isUs(name)?'Promijeni grb':'Dodaj grb')}<input type="file" accept="image/*" data-crest="${esc(name)}" hidden></label>`;
+
+/* ---------- calendar items: own plans + own matches + trainings + HRS fixtures, merged ---------- */
+function calItems(){const it=[];const linked=new Set();
+  for(const c of S.cal){if(c.doneId)linked.add(c.doneId);it.push({k:c.kind,date:c.date,cal:c,ref:c.doneId?(c.kind==='m'?S.matches[c.doneId]:S.tr.find(t=>t.id===c.doneId)):null})}
+  for(const m of Object.values(S.matches))if(!linked.has(m.id))it.push({k:'m',date:m.date,ref:m});
+  for(const t of S.tr)if(!linked.has(t.id))it.push({k:'t',date:t.date,ref:t});
+  for(const h of (S.hrs&&S.hrs.utakmice)||[]){const o=hOpp(h);const ex=it.find(x=>x.k==='m'&&!x.hrs&&x.date===h.datum&&(x.ref&&x.ref.hrsId===h.id||sameClub(mName(x),o)));if(ex)ex.hrs=h;else it.push({k:'m',date:h.datum,hrs:h,ref:Object.values(S.matches).find(m=>m.hrsId===h.id)||null})}
+  return it.filter(x=>x.date)}
+const mName=x=>x.ref&&x.ref.opp||x.cal&&x.cal.title||(x.hrs?hOpp(x.hrs):'');
+function mInfo(x){const m=x.ref,c=x.cal||{},h=x.hrs;const home=m?!!m.home:c.id?!!c.home:h?h.mi==='doma':true;
+  let us=null,them=null,src='';if(m&&(m.ended||m.events.length)){const s=score(m);us=s.us;them=s.them;src=m.ended?'':'u tijeku'}
+  if(h&&h.r1!=null&&!(m&&m.ended)){us=h.mi==='doma'?h.r1:h.r2;them=h.mi==='doma'?h.r2:h.r1;src='HRS'}
+  return{m,c,h,name:mName(x),home,time:c.time||(h&&h.vrijeme)||'',place:c.place||(h&&h.dvorana)||(home?CLUB.hall:''),note:c.note||'',round:h&&h.kolo,us,them,src,played:us!=null&&src!=='u tijeku'}}
+const resCls=(a,b)=>a>b?'w':a<b?'l':'d';
+const pairTxt=(i)=>i.home?`${CLUB.short} – ${i.name}`:`${i.name} – ${CLUB.short}`;
+const scoreTxt=(i)=>i.home?`${i.us}:${i.them}`:`${i.them}:${i.us}`;
+
+const WD=['ned','pon','uto','sri','čet','pet','sub'];
+function calRow(x){const d=new Date(x.date+'T12:00:00');if(x.k==='m'){const i=mInfo(x);
+    const when=`<span class="when">${WD[d.getDay()]}<b>${d.getDate()}.</b>${esc(i.time||'')}</span>`;
+    const st=i.us!=null?` <span class="res ${resCls(i.us,i.them)}">${scoreTxt(i)}</span>${i.src==='HRS'?' <span class="note">HRS</span>':i.src?' · '+i.src:''}`:'';
+    const act=i.m?(i.m.ended?`<button data-rep="${esc(i.m.id)}">Izvještaj</button>`:`<button data-open="${esc(i.m.id)}">Nastavi</button>`):i.c.id?`<button class="pri" data-cstart="${esc(i.c.id)}">Započni</button>`:i.h&&!i.played&&x.date<=addDays(today(),2)?`<button class="pri" data-hstart="${esc(i.h.id)}">Započni</button>`:'';
+    return `<li>${when}<span class="mc">${crest(i.name,34)}</span><span class="tx"><b>${esc(pairTxt(i))}</b>${st}${i.round?`<br><span class="note">${esc(S.hrs.natjecanje.naziv)}, ${esc(i.round)}. kolo</span>`:''}${i.place?`<br><span class="note">${esc(i.place)}</span>`:''}</span>${act}</li>`}
+  const c=x.cal||{};const t=x.ref;const ty=t?t.type:c.title;const when=`<span class="when">${WD[d.getDay()]}<b>${d.getDate()}.</b>${esc(c.time||'')}</span>`;
+  return `<li>${when}<span class="tx"><span class="dot" style="background:${(TT[ty]||['','#888'])[1]}"></span><b>Trening · ${esc((TT[ty]||[ty])[0])}</b>${t?` · ${esc(t.dur)} min · ${(t.present||[]).length} igrača`:''}${c.place?`<br><span class="note">${esc(c.place)}</span>`:''}${c.note?`<br><span class="note">${esc(c.note)}</span>`:''}</span>
+    ${t?`<span class="note">odrađen</span>`:`<button data-ctrain="${esc(c.id)}">Upiši</button><button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button>`}</li>`}
 
 const MON=['siječanj','veljača','ožujak','travanj','svibanj','lipanj','srpanj','kolovoz','rujan','listopad','studeni','prosinac'];
 const WDF=['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
 function dayDetail(ds){const items=calItems().filter(x=>x.date===ds);const d=new Date(ds+'T12:00:00');
   const head=`<div class="row" style="margin:0 0 6px;justify-content:space-between"><h3 style="margin:0">${WDF[d.getDay()]}, ${d.getDate()}. ${MON[d.getMonth()]}</h3><button class="ghost" data-cadd="${esc(ds)}">+ Dodaj ovaj dan</button></div>`;
   if(!items.length)return head+'<p class="empty">Ovaj dan nema ništa zakazano.</p>';
-  return head+items.map(x=>{const c=x.cal||{};
-    if(x.k==='m'){const m=x.ref;const name=m?m.opp:c.title;const home=m?m.home:c.home;let body='';
-      if(m){const r=repLines(m);const top=r.sc.filter(y=>y.s.g).slice(0,4);
-        body=`<div class="dscore num">${r.s.us}<i>:</i>${r.s.them}</div><p class="note" style="text-align:center;margin:0">${m.ended?r.res+' · poluvrijeme '+r.hs.us+':'+r.hs.them:'U tijeku'}</p>
-        ${top.length?`<p><b>Strijelci:</b> ${top.map(y=>esc(y.p.name)+' '+y.s.g).join(', ')}</p>`:''}${r.gk.length?`<p><b>Golmani:</b> ${r.gk.map(y=>`${esc(y.p.name)} ${y.s.sv}/${y.s.sv+y.s.conc} (${pct(y.s.sv,y.s.sv+y.s.conc)})`).join(', ')}</p>`:''}`}
-      return `<div class="card dcard"><div class="dhead">${crest(name,64)}<div><div class="note">Utakmica · ${home?'doma':'vani'}</div><h3 style="margin:2px 0">${home?'Mi – '+esc(name):esc(name)+' – Mi'}</h3>
-        <div class="note">${c.time?'u '+esc(c.time)+' · ':''}${c.place?esc(c.place):'dvorana nije upisana'}</div></div></div>${body}${c.note?`<p>${esc(c.note)}</p>`:''}
-        <div class="row">${m?(m.ended?`<button class="pri" data-rep="${esc(m.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(m.id)}">Nastavi utakmicu</button>`):`<button class="pri" data-cstart="${esc(c.id)}">Započni utakmicu</button>`}${crestBtn(name)}${!m&&c.id?`<button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button>`:''}</div></div>`}
-    const t=x.ref;const ty=t?t.type:c.title;const tt=TT[ty]||[ty,'#888'];
+  return head+items.map(x=>{
+    if(x.k==='m'){const i=mInfo(x);let body='';
+      if(i.us!=null){body=`<div class="dscore num">${i.home?i.us:i.them}<i>:</i>${i.home?i.them:i.us}</div><p class="note" style="text-align:center;margin:0">${i.src==='u tijeku'?'U tijeku':(i.us>i.them?'Pobjeda':i.us<i.them?'Poraz':'Neriješeno')}${i.src==='HRS'?' · službeni rezultat (HRS)':''}</p>`;
+        if(i.m){const r=repLines(i.m);const top=r.sc.filter(y=>y.s.g).slice(0,4);body+=`${top.length?`<p><b>Strijelci:</b> ${top.map(y=>esc(y.p.name)+' '+y.s.g).join(', ')}</p>`:''}${r.gk.length?`<p><b>Golmani:</b> ${r.gk.map(y=>`${esc(y.p.name)} ${y.s.sv}/${y.s.sv+y.s.conc} (${pct(y.s.sv,y.s.sv+y.s.conc)})`).join(', ')}</p>`:''}`}}
+      const act=i.m?(i.m.ended?`<button class="pri" data-rep="${esc(i.m.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(i.m.id)}">Nastavi utakmicu</button>`):i.c.id?`<button class="pri" data-cstart="${esc(i.c.id)}">Započni utakmicu</button>`:i.h?`<button class="pri" data-hstart="${esc(i.h.id)}">${i.played?'Upiši statistiku':'Započni utakmicu'}</button>`:'';
+      return `<div class="card dcard"><div class="dhead"><span class="vs">${crest(i.home?CLUB.name:i.name,52)}${crest(i.home?i.name:CLUB.name,52)}</span><div><div class="note">${i.round?esc(S.hrs.natjecanje.naziv)+' · '+esc(i.round)+'. kolo':'Utakmica'} · ${i.home?'doma':'vani'}</div><h3 style="margin:2px 0">${esc(pairTxt(i))}</h3>
+        <div class="note">${i.time?'u '+esc(i.time)+' · ':i.h?'termin naknadno · ':''}${i.place?esc(i.place):'dvorana nije upisana'}</div></div></div>${body}${i.note?`<p>${esc(i.note)}</p>`:''}
+        <div class="row">${act}${crestBtn(i.name)}${!i.m&&i.c.id?`<button class="ghost" data-cdel="${esc(i.c.id)}">${S.delAsk===i.c.id?'Sigurno?':'Obriši'}</button>`:''}</div></div>`}
+    const c=x.cal||{};const t=x.ref;const ty=t?t.type:c.title;const tt=TT[ty]||[ty,'#888'];
     return `<div class="card dcard" style="border-left:6px solid ${tt[1]}"><div class="note">Trening${c.time?' · u '+esc(c.time):''}${c.place?' · '+esc(c.place):''}</div><h3 style="margin:2px 0 6px">${esc(tt[0])}</h3>
       ${t?`<p style="margin:0">${esc(t.dur)} min${t.rpe?' · RPE '+esc(t.rpe):''} · ${(t.present||[]).length} od ${S.players.length} igrača</p>
         ${(t.drills||[]).length?`<p><b>Vježbe:</b> ${esc(t.drills.map(id=>(S.drills.find(d=>d.id===id)||{}).name).filter(Boolean).join(', '))}</p>`:''}
@@ -735,30 +768,36 @@ function dayDetail(ds){const items=calItems().filter(x=>x.date===ds);const d=new
         ${S.players.length&&t.present?`<p class="note">Nisu bili: ${esc(S.players.filter(p=>!t.present.includes(p.id)).map(p=>p.name).join(', ')||'svi su bili')}</p>`:''}${t.note?`<p>${esc(t.note)}</p>`:''}
         <div class="row"><button data-tedit2="${esc(t.id)}">Uredi trening</button></div>`
       :`${c.note?`<p>${esc(c.note)}</p>`:''}<div class="row"><button class="pri" data-ctrain="${esc(c.id)}">Upiši trening</button><button class="ghost" data-cdel="${esc(c.id)}">${S.delAsk===c.id?'Sigurno?':'Obriši'}</button></div>`}</div>`}).join('')}
+function hrsTable(){const H=S.hrs;if(!H||!(H.ljestvica||[]).length)return '';const up=H.azurirano?new Date(H.azurirano):null;
+  return `<h3>Ljestvica · ${esc(H.natjecanje.naziv)}</h3><div class="scroll"><table class="lt"><thead><tr><th class="r">#</th><th>Klub</th><th class="r">U</th><th class="r">P</th><th class="r">N</th><th class="r">I</th><th class="r hide-s">Golovi</th><th class="r">+/-</th><th class="r">B</th></tr></thead><tbody>
+    ${H.ljestvica.map(r=>`<tr${r.id===H.klub.id?' class="us"':''}><td class="r">${esc(r.poz)}.</td><td><span class="lclub">${crest(r.club,24)}${esc(r.club)}</span></td><td class="r">${esc(r.u)}</td><td class="r">${esc(r.p)}</td><td class="r">${esc(r.n)}</td><td class="r">${esc(r.i)}</td><td class="r hide-s">${esc(r.gf)}:${esc(r.ga)}</td><td class="r">${r.gf-r.ga>0?'+':''}${esc(r.gf-r.ga)}</td><td class="r"><b>${esc(r.b)}</b></td></tr>`).join('')}</tbody></table></div>
+    <p class="note">Izvor: Hrvatski rukometni savez (hrs.hr)${up&&!isNaN(up)?' · ažurirano '+up.toLocaleString('hr-HR',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):''}. Raspored i rezultati osvježavaju se sami nekoliko puta dnevno.</p>`}
 function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.entries(TT).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');$('cdate').value=today()}
   const t=today();if(!S.calM)S.calM=t.slice(0,7);const all=calItems();const byDay={};for(const x of all)(byDay[x.date]=byDay[x.date]||[]).push(x);
   const [Y,M]=S.calM.split('-').map(Number);const first=new Date(Y,M-1,1,12);const start=addDays(`${Y}-${String(M).padStart(2,'0')}-01`,-((first.getDay()+6)%7));
   const cells=[];for(let i=0;i<42;i++){const ds=addDays(start,i);if(i>=35&&ds.slice(0,7)!==S.calM)break;cells.push(ds)}
-  const grid=cells.map(ds=>{const its=byDay[ds]||[];const out=ds.slice(0,7)!==S.calM;
-    const ms=its.filter(x=>x.k==='m'),ts=its.filter(x=>x.k==='t');
-    return `<button class="cday${out?' out':''}${ds===t?' today':''}${ds===S.calSel?' sel':''}${its.length?' has':''}" data-cday="${ds}" aria-label="${esc(ds)}${its.length?', '+its.length+' događaj':''}"><span class="dn">${+ds.slice(8)}</span>
-      ${ms.map(x=>{const m=x.ref;const nm=m?m.opp:x.cal.title;let sc='';if(m&&m.ended){const s=score(m);sc=`<span class="msc ${s.us>s.them?'w':s.us<s.them?'l':'d'}">${s.us}:${s.them}</span>`}return `<span class="mc">${crest(nm,30)}${sc}</span>`}).join('')}
+  const grid=cells.map(ds=>{const its=byDay[ds]||[];const out=ds.slice(0,7)!==S.calM;const ms=its.filter(x=>x.k==='m'),ts=its.filter(x=>x.k==='t');
+    return `<button class="cday${out?' out':''}${ds===t?' today':''}${ds===S.calSel?' sel':''}${its.length?' has':''}" data-cday="${ds}" aria-label="${esc(ds)}${ms.length?', utakmica '+esc(ms.map(mName).join(', ')):''}${ts.length?', trening':''}"><span class="dn">${+ds.slice(8)}</span>
+      ${ms.map(x=>{const i=mInfo(x);return `<span class="mc">${crest(i.name,30)}${i.us!=null&&i.src!=='u tijeku'?`<span class="msc ${resCls(i.us,i.them)}">${scoreTxt(i)}</span>`:''}</span>`}).join('')}
       ${ts.length?`<span class="tdots">${ts.map(x=>`<i style="background:${(TT[x.ref?x.ref.type:x.cal.title]||['','#888'])[1]}"></i>`).join('')}</span>`:''}</button>`}).join('');
-  const up=S.calView==='up';const list=all.filter(x=>up?x.date>=t:x.date<t).sort((a,b)=>up?(a.date+(a.cal?.time||'')).localeCompare(b.date+(b.cal?.time||'')):b.date.localeCompare(a.date)).slice(0,30);
-  const ms=Object.values(S.matches).filter(m=>m.ended);const w=ms.filter(m=>score(m).us>score(m).them).length,l=ms.filter(m=>score(m).us<score(m).them).length;
-  const gd=ms.reduce((a,m)=>a+score(m).us-score(m).them,0);const nx=all.filter(x=>x.date>=t&&x.k==='m'&&!(x.ref&&x.ref.ended)).sort((a,b)=>a.date.localeCompare(b.date))[0];
-  const opps=[...new Set(all.filter(x=>x.k==='m').map(x=>x.ref?x.ref.opp:x.cal.title).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'hr'));
+  const up=S.calView==='up';const list=all.filter(x=>up?x.date>=t:x.date<t).sort((a,b)=>up?(a.date+(a.cal?.time||a.hrs?.vrijeme||'')).localeCompare(b.date+(b.cal?.time||b.hrs?.vrijeme||'')):b.date.localeCompare(a.date)).slice(0,40);
+  const mi=all.filter(x=>x.k==='m').map(mInfo);const pl=mi.filter(i=>i.played);const w=pl.filter(i=>i.us>i.them).length,l=pl.filter(i=>i.us<i.them).length,gd=pl.reduce((a,i)=>a+i.us-i.them,0);
+  const nx=all.filter(x=>x.k==='m'&&x.date>=t).map(x=>({x,i:mInfo(x)})).filter(o=>!o.i.played).sort((a,b)=>(a.x.date+a.i.time).localeCompare(b.x.date+b.i.time))[0];
+  const me=S.hrs&&(S.hrs.ljestvica||[]).find(r=>r.id===S.hrs.klub.id);
+  const opps=[...new Set(mi.map(i=>i.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'hr'));
   $('clist').innerHTML=`<div class="calbar"><button class="ghost" data-cm="-1" aria-label="Prethodni mjesec">‹</button><h3>${MON[M-1]} ${Y}</h3><button class="ghost" data-cm="1" aria-label="Sljedeći mjesec">›</button><button class="ghost" data-cm="0">Danas</button><button class="pri" data-cadd="${esc(S.calSel||t)}">+ Dodaj</button></div>
     <div class="cgrid"><span>pon</span><span>uto</span><span>sri</span><span>čet</span><span>pet</span><span>sub</span><span>ned</span>${grid}</div>
     <p class="note">Grb = utakmica (dodirni za detalje), točkice = treninzi u boji tipa. Dodirni prazan dan za dodavanje.</p>
     <div id="cday">${S.calSel?dayDetail(S.calSel):''}</div>
-    <div class="kpis" style="margin-top:14px"><div class="card kpi"><div class="num">${ms.length}</div><div class="l">Odigrano · ${w} pob. · ${ms.length-w-l} ner. · ${l} por.</div></div>
+    <div class="kpis" style="margin-top:14px">
+      ${me?`<div class="card kpi nxt">${crest(CLUB.name,44)}<div><div class="num" style="font-size:30px;white-space:nowrap">${esc(me.poz)}. mjesto</div><div class="l">${esc(me.b)} bodova · ${esc(S.hrs.natjecanje.naziv)}</div></div></div>`:''}
+      <div class="card kpi"><div class="num">${w}–${pl.length-w-l}–${l}</div><div class="l">Pobjede–neriješeno–porazi (${pl.length} utakmica)</div></div>
       <div class="card kpi"><div class="num">${gd>0?'+':''}${gd}</div><div class="l">Gol razlika</div></div>
-      <div class="card kpi"><div class="num">${S.tr.length}</div><div class="l">Odrađenih treninga</div></div>
-      <div class="card kpi nxt">${nx?crest(nx.ref?nx.ref.opp:nx.cal.title,44):''}<div><div class="num" style="font-size:24px">${nx?esc(nx.ref?nx.ref.opp:nx.cal.title):'–'}</div><div class="l">${nx?'Sljedeća utakmica · '+esc(dmy(nx.date)):'Nema zakazane utakmice'}</div></div></div></div>
+      <div class="card kpi nxt">${nx?crest(nx.i.name,44):''}<div><div class="num" style="font-size:22px">${nx?esc(nx.i.name):'–'}</div><div class="l">${nx?`Sljedeća · ${esc(dmy(nx.x.date))}${nx.i.time?' u '+esc(nx.i.time):''} · ${nx.i.home?'doma':'vani'}`:'Nema zakazane utakmice'}</div></div></div></div>
     <div class="row"><span class="seg2"><button data-cv="up" aria-pressed="${up}">Nadolazeće</button><button data-cv="past" aria-pressed="${!up}">Prošlo</button></span></div>
     ${list.length?`<ul class="log cal">${list.map(calRow).join('')}</ul>`:`<p class="empty">${up?'Ništa nije zakazano.':'Još nema prošlih događaja.'}</p>`}
-    ${opps.length?`<details class="card" style="margin-top:16px"><summary>Grbovi klubova (${opps.filter(o=>S.clubs[ckey(o)]).length}/${opps.length})</summary><ul class="log" style="margin-top:8px">${opps.map(o=>`<li><span class="mc">${crest(o,36)}</span><span class="tx">${esc(o)}</span>${crestBtn(o)}</li>`).join('')}</ul></details>`:''}`}
+    ${hrsTable()}
+    ${opps.length?`<details class="card" style="margin-top:16px"><summary>Grbovi klubova</summary><p class="note">Grbovi iz HRS-a dolaze sami. Ovdje možeš staviti svoju sliku za klub koji je nema ili ju zamijeniti.</p><ul class="log" style="margin-top:8px">${opps.map(o=>`<li><span class="mc">${crest(o,36)}</span><span class="tx">${esc(o)}</span>${crestBtn(o)}</li>`).join('')}</ul></details>`:''}`}
 
 /* ---------- player profile ---------- */
 function openProf(id){S.prof=id;S.delAsk=null;location.hash='#profil';view();renderProf();scrollTo(0,0)}
@@ -790,7 +829,7 @@ function openCalForm(ds){$('cformW').hidden=false;$('cdate').value=ds||today();c
 /* ---------- routing & events ---------- */
 function view(){const h=(location.hash||'#utakmica').slice(1);const V=['utakmica','kalendar','momcad','profil','statistika','taktika','treninzi','kondicija'];let name=V.includes(h)?h:'utakmica';if(name==='profil'&&!P(S.prof))name='momcad';
   for(const n of V)$('v-'+n).hidden=n!==name;document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===(name==='profil'?'momcad':name)))}
-function render(){renderLive();renderTeam();renderStats();renderFit();renderTr();renderTac();renderCal();renderProf();lsSave()}
+function render(){const bc=$('brandCrest');if(bc&&!bc.firstChild&&okImg(CLUB.crest))bc.innerHTML=imgTag(CLUB.crest,34);renderLive();renderTeam();renderStats();renderFit();renderTr();renderTac();renderCal();renderProf();lsSave()}
 window.addEventListener('hashchange',view);
 document.addEventListener('submit',ev=>{ev.preventDefault();
   if(ev.target.id==='pform'){const name=$('pname').value.trim(),pos=$('ppos').value;if(!name)return;
@@ -805,7 +844,7 @@ document.addEventListener('submit',ev=>{ev.preventDefault();
   if(ev.target.id==='dform'){const name=$('dname').value.trim();if(!name)return;const d={id:S.drEdit||uid(),name,type:$('dtype').value,dur:parseInt($('ddur').value,10)||null,desc:$('ddesc').value.trim()};
     const i=S.drills.findIndex(x=>x.id===d.id);if(i>=0)S.drills[i]=d;else S.drills.push(d);drReset();saveDrills();render();toast(i>=0?'Vježba ažurirana':'Vježba dodana');return}
   if(ev.target.id==='cform'){const k=$('ckind').value;const title=k==='m'?$('copp').value.trim():$('ctype').value;if(!title)return toast('Upiši protivnika');if(!$('cdate').value)return;
-    S.cal.push({id:uid(),kind:k,date:$('cdate').value,time:$('ctime').value,title,home:$('chome').value==='1',place:$('cplace').value.trim(),note:$('cnote').value.trim()});
+    S.cal.push({id:uid(),kind:k,date:$('cdate').value,time:$('ctime').value,title,home:$('chome').value==='1',place:$('cplace').value.trim()||(k==='m'&&$('chome').value==='1'?CLUB.hall:''),note:$('cnote').value.trim()});
     const dd=$('cdate').value;$('copp').value='';$('cnote').value='';$('cplace').value='';$('cformW').hidden=true;S.calSel=dd;S.calM=dd.slice(0,7);saveCal();S.calView='up';render();toast('Dodano u kalendar');return}
   if(ev.target.id==='fform'){const pid=$('fpid').value;if(!pid)return toast('Odaberi igrača');const v={};
     for(const i of $('ffields').querySelectorAll('input')){if(!i.value.trim())continue;const x=i.dataset.m==='beep'?pBeep(i.value):parseFloat(i.value.replace(',','.'));if(isFinite(x))v[i.dataset.m]=x;else return toast('Neispravna vrijednost: '+i.closest('label').firstChild.textContent)}
@@ -828,6 +867,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.cday){const has=calItems().some(x=>x.date===d.cday);S.calSel=d.cday;S.delAsk=null;if(!has){openCalForm(d.cday);renderCal();return}renderCal();const el=$('cday');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return}
   if(d.cm){if(d.cm==='0'){S.calM=today().slice(0,7);S.calSel=today()}else{const[y,mo]=S.calM.split('-').map(Number);const n=new Date(y,mo-1+(+d.cm),1);S.calM=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}renderCal();return}
   if(d.cadd){openCalForm(d.cadd);return}
+  if(d.hstart){const hm=(S.hrs&&S.hrs.utakmice||[]).find(x=>String(x.id)===d.hstart);if(!hm)return;const ex=Object.values(S.matches).find(m=>m.hrsId===hm.id);if(ex){S.cur=ex.id}else{const m={id:uid(),opp:hOpp(hm),date:hm.datum,home:hm.mi==='doma',hrsId:hm.id,events:[],clock:0,ended:false};S.matches[m.id]=m;S.cur=m.id;saveMatch(m)}S.run=false;S.rep=null;location.hash='#utakmica';render();scrollTo(0,0);return}
   if(d.tedit2){location.hash='#treninzi';view();const bt=document.querySelector(`[data-tedit="${CSS.escape(d.tedit2)}"]`);if(bt)bt.click();return}
   if(d.cdel){if(S.delAsk!==d.cdel){S.delAsk=d.cdel;renderCal();return}S.cal=S.cal.filter(x=>x.id!==d.cdel);S.delAsk=null;saveCal();render();return}
   if(d.cstart){const c=S.cal.find(x=>x.id===d.cstart);if(!c)return;const m={id:uid(),opp:c.title,date:c.date,home:!!c.home,events:[],clock:0,ended:false};S.matches[m.id]=m;c.doneId=m.id;S.cur=m.id;S.run=false;S.rep=null;saveMatch(m);saveCal();location.hash='#utakmica';render();scrollTo(0,0);return}
@@ -893,7 +933,7 @@ setInterval(()=>{if(!S.run)return;const c=clock();const el=$('clk');if(el)el.tex
 try{if(window.top===window.self&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   for(const [r,hr] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=hr;document.head.appendChild(l)}
   navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
-lsLoad();view();render();status();
+lsLoad();loadHrs();view();render();status();
 (async()=>{try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){S.mode='local';status();return}
   S.mode='db';status('Povezujem s oblakom…');let ready=0;const to=setTimeout(()=>{if(!ready)status('Oblak trenutno nije dostupan — radim lokalno')},10000);

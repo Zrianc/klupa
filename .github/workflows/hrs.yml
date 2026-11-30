@@ -25,6 +25,8 @@ jobs:
           node-version: 22
       - name: Preuzmi podatke s HRS-a
         run: node scripts/hrs-sync.mjs hrs.json
+      - name: Smanji grbove
+        run: pip install --quiet pillow && python3 scripts/crests.py hrs.json
       - name: Spremi promjene
         run: |
           if [ -n "$(git status --porcelain -- hrs.json)" ]; then
