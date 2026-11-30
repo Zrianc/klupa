@@ -168,6 +168,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
           <label class="full">Naziv<input id="tacName" maxlength="60"></label>
           <label class="w">Vrsta<select id="tacCat"></select></label>
           <label class="w">Obrana protivnika<select id="tacForm"></select></label>
+          <label class="full" id="tacMissL" hidden>Kome nedostaje (igrač manje)<select id="tacMiss"></select></label>
           <div class="full"><div class="row" style="margin:0 0 6px;justify-content:space-between"><b>Postava</b><button type="button" class="ghost" id="tacAuto">Automatski po pozicijama</button></div><div class="lineup" id="tacLineup"></div></div>
           <label class="full">Opis, ključne točke<textarea id="tacNote" rows="6" maxlength="1500"></textarea></label>
           <button class="w" id="tacSetDef" type="button">Postavi obranu u ovom koraku</button>
@@ -336,13 +337,19 @@ function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matche
     ${ms.length?`<h3>Utakmice</h3><ul class="log">${[...ms].reverse().map(m=>{const s=score(m);return `<li><span class="tm">${esc((m.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${esc(m.opp)} · <b>${s.us}:${s.them}</b></span><button data-open="${esc(m.id)}">Otvori</button><button class="ghost" data-mdel="${esc(m.id)}">${S.delAsk===m.id?'Sigurno?':'Obriši'}</button></li>`}).join('')}</ul>`:''}`}
 
 /* ---------- tactics board ---------- */
-function defPos(form){const o={};(DEF[form]||DEF['6:0']).forEach((p,i)=>o['d'+(i+1)]=[...p]);return o}
+const DEF5=[[30,20],[60,54],[86,65],[132,59],[170,20]];
+function defPos(form,short){const full=DEF[form]||DEF['6:0'];const o={};(short?DEF5:full).forEach((p,i)=>o['d'+(i+1)]=[...p]);if(short)o.d6=[...full[5]];return o}
+const AKEYS=['a1','a2','a3','a4','a5','a6'];
+function applyCat(p){const was=p.out||[];p.out=p.cat==='vise'?['d6']:p.cat==='manje'?[p.missA||'a6']:[];
+  if(p.out.includes('d6')&&!was.includes('d6'))for(const f of p.frames)Object.assign(f.pos,defPos(p.form,true));
+  if(was.includes('d6')&&!p.out.includes('d6'))for(const f of p.frames)Object.assign(f.pos,defPos(p.form));
+  for(const f of p.frames){if(f.hold&&p.out.includes(f.hold))f.hold=['a3','a2','a4'].find(k=>!p.out.includes(k));f.arrows=f.arrows.filter(a=>!p.out.includes(a.from)&&!p.out.includes(a.to))}}
 function autoLineup(){const used=new Set(),o={};ALAB.forEach((l,i)=>{const p=[...S.players].sort(byNum).find(x=>x.pos===l&&!used.has(x.id));if(p){used.add(p.id);o['a'+(i+1)]=p.id}});return o}
 function newFrame(form){const pos={...defPos(form),g:[100,7]};APOS.forEach((p,i)=>pos['a'+(i+1)]=[...p]);return{pos,hold:'a3',ball:[100,120],arrows:[]}}
 const TP=()=>S.plays.find(p=>p.id===S.tp);
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const a2=v=>Math.round(v*10)/10;
-function nearest(pos,pt,max,noBall){let best=null,bd=max;for(const k in pos){if(k==='ball')continue;const d=dist(pos[k],pt);if(d<bd){bd=d;best=k}}return best}
+function nearest(pos,pt,max,noBall){let best=null,bd=max;for(const k in pos){if(k==='ball'||(S.tout||[]).includes(k))continue;const d=dist(pos[k],pt);if(d<bd){bd=d;best=k}}return best}
 const off=p=>[a2(p[0]+6.5),a2(p[1]-6.5)];
 /* old saves kept the ball as a free position: attach it to the nearest player once */
 function mig(p){for(const f of p.frames||[]){if('hold' in f)continue;const b=f.pos.ball||[100,120];delete f.pos.ball;f.hold=nearest(f.pos,b,18)||null;f.ball=b;
@@ -362,25 +369,27 @@ function court(){return `<rect x="0" y="0" width="200" height="200" fill="#1a5fc
   <line x1="95" y1="70" x2="105" y2="70" stroke="#fff" stroke-width="1.2"/><line x1="98" y1="40" x2="102" y2="40" stroke="#fff" stroke-width="1"/>`}
 function arrowSVG(a,i){const st=a.t==='pass'?'#ffd23f':a.t==='shot'?'#ff5a4f':'#fff';
   return `<g data-ai="${i}"><line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="transparent" stroke-width="9"/><line x1="${a.x1}" y1="${a.y1}" x2="${a.x2}" y2="${a.y2}" stroke="${st}" stroke-width="${a.t==='shot'?2.2:1.6}" ${a.t==='pass'?'stroke-dasharray="4 3"':''} marker-end="url(#m-${a.t})" stroke-linecap="round"/></g>`}
-function boardInner(f,pos,noArrows,tmp,lu,ballPos){pos=pos||f.pos;let s=court();
+function boardInner(f,pos,noArrows,tmp,lu,ballPos,out){pos=pos||f.pos;out=out||[];let s=court();
   if(!noArrows){s+=f.arrows.map(arrowSVG).join('');if(tmp)s+=arrowSVG(tmp,-1)}
-  for(let i=1;i<=6;i++){const[x,y]=pos['d'+i];s+=`<g data-tk="d${i}" transform="translate(${x} ${y})"><circle r="7.5" fill="#e0362c" stroke="#fff" stroke-width="1.2"/><text y="2.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i}</text></g>`}
+  for(let i=1;i<=6;i++){if(out.includes('d'+i))continue;const[x,y]=pos['d'+i];s+=`<g data-tk="d${i}" transform="translate(${x} ${y})"><circle r="7.5" fill="#e0362c" stroke="#fff" stroke-width="1.2"/><text y="2.6" text-anchor="middle" font-size="7.5" font-weight="700" fill="#fff" font-family="Barlow,sans-serif">${i}</text></g>`}
   {const[x,y]=pos.g;s+=`<g data-tk="g" transform="translate(${x} ${y})"><circle r="7.5" fill="#f5c400" stroke="#fff" stroke-width="1.2"/><text y="2.6" text-anchor="middle" font-size="7" font-weight="700" fill="#1a1400" font-family="Barlow,sans-serif">G</text></g>`}
-  ALAB.forEach((l,i)=>{const[x,y]=pos['a'+(i+1)];const p=lu&&P(lu['a'+(i+1)]);
+  ALAB.forEach((l,i)=>{if(out.includes('a'+(i+1)))return;const[x,y]=pos['a'+(i+1)];const p=lu&&P(lu['a'+(i+1)]);
     s+=`<g data-tk="a${i+1}" transform="translate(${x} ${y})"><circle r="8.5" fill="#fff" stroke="#0b2f6b" stroke-width="1.6"/><text y="2.4" text-anchor="middle" font-size="${l.length>2?5.6:6.6}" font-weight="700" fill="#0b2f6b" font-family="Barlow,sans-serif">${l}</text>${p?`<text y="15.5" text-anchor="middle" font-size="5.6" font-weight="700" fill="#fff" stroke="#0b2f6b" stroke-width="1.6" paint-order="stroke" font-family="Barlow,sans-serif">${esc(sur(p))}</text>`:''}</g>`});
   {const[x,y]=ballPos||ballFlow(f,pos).at;s+=`<g data-tk="ball" transform="translate(${x} ${y})"><circle r="3.8" fill="#ffd23f" stroke="#1a1400" stroke-width="1"/></g>`}
   return s}
-function drawBoard(pos,noArrows,ballPos){const pl=TP();if(!pl)return;const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow,pl.lineup,ballPos)}
+function drawBoard(pos,noArrows,ballPos){const pl=TP();if(!pl)return;S.tout=pl.out||[];const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow,pl.lineup,ballPos,pl.out)}
 function renderTac(){S.plays.forEach(mig);const pl=TP();$('tacEd').hidden=!pl;$('tacList').hidden=!!pl;
   if(!pl){const list=[...S.plays].sort((a,b)=>(a.name||'').localeCompare(b.name||'','hr'));
     $('tacList').innerHTML=`<div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Taktika i polazi</h2><span><button class="pri" id="tacNew">+ Novi polaz</button>${list.length?'':' <button id="tacSample">Učitaj primjer</button>'}</span></div>
-      ${list.length?`<div class="plays">${list.map(p=>`<button class="play card" data-play="${esc(p.id)}"><svg viewBox="0 -9 200 210" aria-hidden="true">${boardInner(p.frames[0],null,false,null,p.lineup)}</svg><b>${esc(p.name||'Bez naziva')}</b><span class="note">${esc(PCAT[p.cat]||'')} · obrana ${esc(p.form)} · ${p.frames.length} ${p.frames.length===1?'korak':p.frames.length<5?'koraka':'koraka'}</span></button>`).join('')}</div>`
+      ${list.length?`<div class="plays">${list.map(p=>`<button class="play card" data-play="${esc(p.id)}"><svg viewBox="0 -9 200 210" aria-hidden="true">${boardInner(p.frames[0],null,false,null,p.lineup,null,p.out)}</svg><b>${esc(p.name||'Bez naziva')}</b><span class="note">${esc(PCAT[p.cat]||'')} · obrana ${esc(p.form)} · ${p.frames.length} ${p.frames.length===1?'korak':p.frames.length<5?'koraka':'koraka'}</span></button>`).join('')}</div>`
       :'<p class="empty">Još nema polaza. Napravi prvi ili učitaj primjer da vidiš kako ploča radi.</p>'}`;return}
   if(!$('tacCat').options.length){$('tacCat').innerHTML=Object.entries(PCAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('tacForm').innerHTML=Object.keys(DEF).map(k=>`<option>${k}</option>`).join('')}
-  if(document.activeElement?.id!=='tacName')$('tacName').value=pl.name||'';if(document.activeElement?.id!=='tacNote')$('tacNote').value=pl.note||'';$('tacCat').value=pl.cat;$('tacForm').value=pl.form;
+  if(document.activeElement?.id!=='tacName')$('tacName').value=pl.name||'';if(document.activeElement?.id!=='tacNote')$('tacNote').value=pl.note||'';$('tacCat').value=pl.cat;$('tacForm').value=pl.form;S.tout=pl.out||[];
+  $('tacMissL').hidden=pl.cat!=='manje';if(!$('tacMiss').options.length)$('tacMiss').innerHTML=AKEYS.map((k,i)=>`<option value="${k}">${POS[ALAB[i]]}</option>`).join('');$('tacMiss').value=pl.missA||'a6';
   if(S.tf>=pl.frames.length)S.tf=pl.frames.length-1;
   const lu=pl.lineup||{};const sp=[...S.players].sort(byNum);
   $('tacLineup').innerHTML=ALAB.map((l,i)=>{const k='a'+(i+1);const own=sp.filter(p=>p.pos===l),oth=sp.filter(p=>p.pos!==l&&p.pos!=='GK');const o=p=>`<option value="${esc(p.id)}"${lu[k]===p.id?' selected':''}>${esc(hn(p)+p.name)}</option>`;
+    if((pl.out||[]).includes(k))return `<label>${esc(POS[l])}<select disabled><option>— nedostaje —</option></select></label>`;
     return `<label>${esc(POS[l])}<select data-lu="${k}"><option value="">— bez igrača —</option>${own.length?`<optgroup label="${esc(POS[l])}">${own.map(o).join('')}</optgroup>`:''}${oth.length?`<optgroup label="Ostali">${oth.map(o).join('')}</optgroup>`:''}</select></label>`}).join('');
   $('tacModes').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.mode===S.tm));
   $('tacFrames').innerHTML=pl.frames.map((_,i)=>`<button data-frame="${i}" aria-current="${i===S.tf}">Korak ${i+1}</button>`).join('')+`<button id="tacAddF">+ Korak</button>${pl.frames.length>1?'<button class="ghost" id="tacDelF">Obriši korak</button>':''}`;
@@ -523,7 +532,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'tacDelF':{const p=TP();if(p.frames.length>1){p.frames.splice(S.tf,1);S.tf=Math.max(0,S.tf-1);savePlays();renderTac()}return}
     case 'tacUndo':{const p=TP();p.frames[S.tf].arrows.pop();savePlays();drawBoard();return}
     case 'tacAuto':{const p=TP();p.lineup=autoLineup();savePlays();renderTac();return}
-    case 'tacSetDef':{const p=TP();Object.assign(p.frames[S.tf].pos,defPos(p.form));savePlays();drawBoard();return}
+    case 'tacSetDef':{const p=TP();Object.assign(p.frames[S.tf].pos,defPos(p.form,(p.out||[]).includes('d6')));savePlays();drawBoard();return}
     case 'tacDel':{const p=TP();if(S.delAsk!==p.id){S.delAsk=p.id;b.textContent='Sigurno? Dodirni ponovno';return}S.plays=S.plays.filter(x=>x.id!==p.id);S.tp=null;S.delAsk=null;savePlays();renderTac();return}
     case 'tAll':S.trAtt=new Set(S.players.map(p=>p.id));renderTr();return;
     case 'tNone':S.trAtt=new Set();renderTr();return;
@@ -532,7 +541,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'tUndo':{$('toast').hidden=true;const id=$('toast').dataset.eid;if(id)delEvent(id);return}}});
 $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet()});
-document.addEventListener('change',ev=>{const p=TP();if(p&&ev.target.id==='tacCat'){p.cat=ev.target.value;savePlays()}if(p&&ev.target.id==='tacForm'){p.form=ev.target.value;savePlays()}if(p&&ev.target.dataset.lu){p.lineup=p.lineup||{};const k=ev.target.dataset.lu,v=ev.target.value;for(const x in p.lineup)if(v&&p.lineup[x]===v&&x!==k)delete p.lineup[x];if(v)p.lineup[k]=v;else delete p.lineup[k];savePlays();renderTac()}if(ev.target.id==='ssel'){S.statSel=ev.target.value;renderStats()}});
+document.addEventListener('change',ev=>{const p=TP();if(p&&ev.target.id==='tacCat'){p.cat=ev.target.value;applyCat(p);savePlays();renderTac();if(p.cat==='vise')toast('Protivnik igra s 5 u obrani');if(p.cat==='manje')toast('Napadate s 5 – bez: '+POS[ALAB[AKEYS.indexOf(p.missA||'a6')]])}
+  if(p&&ev.target.id==='tacMiss'){p.missA=ev.target.value;applyCat(p);savePlays();renderTac()}if(p&&ev.target.id==='tacForm'){p.form=ev.target.value;savePlays()}if(p&&ev.target.dataset.lu){p.lineup=p.lineup||{};const k=ev.target.dataset.lu,v=ev.target.value;for(const x in p.lineup)if(v&&p.lineup[x]===v&&x!==k)delete p.lineup[x];if(v)p.lineup[k]=v;else delete p.lineup[k];savePlays();renderTac()}if(ev.target.id==='ssel'){S.statSel=ev.target.value;renderStats()}});
 setInterval(()=>{if(!S.run)return;const c=clock();const el=$('clk');if(el)el.textContent=fmt(c);const m=S.matches[S.cur];
   if(c>=3600){setRun(false);return}if(m&&m.events.some(e=>e.type==='two'&&c-e.t<=121)&&$('sheet').hidden)renderLive()},1000);
 
