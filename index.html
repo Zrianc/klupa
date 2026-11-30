@@ -88,6 +88,16 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.form,.mform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.form .w,.mform .w{grid-column:1/-1}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.top h1{font-size:22px}.tabs{margin-left:0;width:100%}.tabs a{flex:1;justify-content:center;padding:8px}table{font-size:13px}.hide-s{display:none}}
 @media(prefers-reduced-motion:reduce){.tile{transition:none}}
 .scroll{overflow-x:auto}
+.fform{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.fform label{font-size:13px;color:var(--muted);display:grid;gap:4px}
+.fform .w{grid-column:span 2}.ffields{display:contents}
+.up{color:var(--grn)}.dn{color:var(--red)}.neu{color:var(--muted)}
+.dl{font-size:12px;display:block;white-space:nowrap}
+tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}tr.sel td{background:light-dark(#e6eefc,#18284a)}
+.sparks{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}
+.spark .num{font-size:30px}.spark .l{font-size:13px;color:var(--muted)}
+.spark svg{width:100%;height:36px;display:block;margin-top:4px}
+@media(max-width:600px){.fform{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -97,6 +107,7 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <a href="#utakmica" data-v="utakmica">Utakmica</a>
     <a href="#momcad" data-v="momcad">Momčad</a>
     <a href="#statistika" data-v="statistika">Statistika</a>
+    <a href="#kondicija" data-v="kondicija">Kondicija</a>
   </nav>
   <div class="status" id="status">Učitavanje…</div>
 </header>
@@ -115,6 +126,19 @@ td.r,th.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
     <div id="plist"></div>
   </section>
   <section id="v-statistika" hidden></section>
+  <section id="v-kondicija" hidden>
+    <h2>Kondicija</h2>
+    <div class="card">
+      <form class="fform" id="fform">
+        <label class="w">Igrač<select id="fpid" required></select></label>
+        <label class="w">Datum mjerenja<input id="fdate" type="date"></label>
+        <div id="ffields" class="ffields"></div>
+        <button class="pri w" type="submit">Spremi mjerenje</button>
+      </form>
+      <p class="note">Upiši samo ono što si mjerio, ostala polja ostavi prazna.</p>
+    </div>
+    <div id="flist"></div>
+  </section>
 </main>
 <div id="sheet" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="row" style="margin:0;justify-content:space-between"><h2 id="shTitle" style="margin:0"></h2><button class="ghost" id="shClose" aria-label="Zatvori">✕</button></div><div class="note" id="shSub"></div><div class="acts" id="shActs"></div></div></div>
 <div id="toast" hidden><span id="tText"></span><button id="tUndo">Poništi</button></div>
@@ -125,7 +149,8 @@ const ZONES=['Krilo','6 m','9 m','7 m','Kontra'];
 const T={goal:'Gol',miss:'Promašaj',ast:'Asistencija',tf:'Tehnička greška',st:'Ukradena lopta',two:'2 minute',yel:'Žuti karton',red:'Crveni karton',save:'Obrana',conc:'Primljen gol',opp:'Gol protivnika'};
 const COL={goal:'var(--grn)',miss:'var(--muted)',save:'var(--court2)',conc:'var(--red)',opp:'var(--red)',two:'var(--or)',yel:'var(--yel)',red:'var(--red)',tf:'var(--red)',ast:'var(--grn)',st:'var(--court2)'};
 const SAMPLE=[[1,'Marko Babić','GK'],[16,'Ivan Perić','GK'],[3,'Luka Horvat','LK'],[7,'Filip Jurić','LV'],[10,'Ante Kovač','SV'],[13,'Josip Marić','DV'],[21,'Matej Novak','DK'],[18,'Dino Vuković','PIV'],[5,'Karlo Šimić','LV'],[9,'Tin Knežević','PIV'],[24,'Borna Pavić','DK'],[11,'Leon Grgić','SV']];
-const S={players:[],matches:{},cur:null,run:false,tick0:0,mode:'local',editId:null,statSel:'all',delAsk:null};
+const MET=[{k:'h',l:'Visina',u:'cm',d:0},{k:'w',l:'Težina',u:'kg',d:0},{k:'fat',l:'Masno tkivo',u:'%',d:-1},{k:'s20',l:'Sprint 20 m',u:'s',d:-1},{k:'s30',l:'Sprint 30 m',u:'s',d:-1},{k:'cmj',l:'Skok (CMJ)',u:'cm',d:1},{k:'beep',l:'Beep test',u:'razina/dionica',d:1,beep:1},{k:'yoyo',l:'Yo-yo IR1',u:'m',d:1},{k:'lj',l:'Skok u dalj',u:'cm',d:1},{k:'tt',l:'T-test agilnost',u:'s',d:-1},{k:'bp',l:'Bench 1RM',u:'kg',d:1},{k:'sq',l:'Čučanj 1RM',u:'kg',d:1}];
+const S={fit:[],fitSel:null,players:[],matches:{},cur:null,run:false,tick0:0,mode:'local',editId:null,statSel:'all',delAsk:null};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -139,13 +164,14 @@ const clock=()=>{const m=S.matches[S.cur];if(!m)return 0;return Math.min(3600,(m
 
 /* ---------- storage: cloud db when available, otherwise this browser ---------- */
 let db=null;const pend={},busy={};const tm={};
-function lsSave(){try{localStorage.setItem('klupa:v1',JSON.stringify({players:S.players,matches:S.matches,cur:S.cur}))}catch(e){}}
-function lsLoad(){try{const d=JSON.parse(localStorage.getItem('klupa:v1')||'null');if(d){S.players=d.players||[];S.matches=d.matches||{};S.cur=d.cur||null}}catch(e){}}
+function lsSave(){try{localStorage.setItem('klupa:v1',JSON.stringify({fit:S.fit,players:S.players,matches:S.matches,cur:S.cur}))}catch(e){}}
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem('klupa:v1')||'null');if(d){S.players=d.players||[];S.fit=d.fit||[];S.matches=d.matches||{};S.cur=d.cur||null}}catch(e){}}
 function queue(key,path,data){lsSave();if(!db)return;pend[key]={path,data};clearTimeout(tm[key]);tm[key]=setTimeout(()=>flush(key),350)}
 async function flush(key){if(busy[key]||!pend[key])return;const p=pend[key];delete pend[key];busy[key]=1;
   try{await (p.data===null?db.doc(p.path).delete():db.doc(p.path).set(p.data))}catch(e){status(e&&e.code==='invalid_argument'?'Nemaš pravo spremanja — samo pregled':'Spremanje nije uspjelo, pokušavam ponovno…');if(!(e&&e.code==='invalid_argument')&&!pend[key]){pend[key]=p;setTimeout(()=>flush(key),2500)}}
   busy[key]=0;if(pend[key])flush(key);else if(!Object.keys(pend).length)status()}
 const savePlayers=()=>queue('players','team/players',{list:S.players});
+const saveFit=()=>queue('fit','team/fitness',{entries:S.fit});
 const saveMatch=m=>queue('m:'+m.id,'matches/'+m.id,m);
 function status(msg){$('status').textContent=msg||(S.mode==='db'?'Spremljeno u oblak · dostupno na svim tvojim uređajima':'Spremljeno lokalno na ovom uređaju')}
 
@@ -226,20 +252,52 @@ function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matche
     <p class="note">Obrane / svi udarci na gol iz te zone. Golovi protivnika upisani bez golmana ne ulaze u ovu tablicu.</p>`}
     ${ms.length?`<h3>Utakmice</h3><ul class="log">${[...ms].reverse().map(m=>{const s=score(m);return `<li><span class="tm">${esc((m.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${esc(m.opp)} · <b>${s.us}:${s.them}</b></span><button data-open="${esc(m.id)}">Otvori</button><button class="ghost" data-mdel="${esc(m.id)}">${S.delAsk===m.id?'Sigurno?':'Obriši'}</button></li>`}).join('')}</ul>`:''}`}
 
+/* ---------- fitness ---------- */
+const nf=v=>v==null?'–':(Math.round(v*100)/100).toLocaleString('hr-HR');
+const bf=v=>v==null?'–':Math.floor(v)+'/'+Math.round((v%1)*100);
+const fv=(m,v)=>m.beep?bf(v):nf(v);
+function pBeep(s){const x=String(s).trim().match(/^(\d{1,2})(?:\s*[\/.,\-:]\s*(\d{1,2}))?$/);return x?(+x[1])+(+(x[2]||0))/100:NaN}
+function series(pid,k){return S.fit.filter(e=>e.pid===pid&&e.v[k]!=null).sort((a,b)=>(a.date||'').localeCompare(b.date||'')).map(e=>({date:e.date,v:e.v[k]}))}
+function delta(m,s){if(s.length<2)return '';const d=s[s.length-1].v-s[s.length-2].v;if(!d)return '<span class="dl neu">=</span>';
+  const cls=m.d===0?'neu':(d*m.d>0?'up':'dn');return `<span class="dl ${cls}">${d>0?'▲':'▼'}${m.beep?'':' '+nf(Math.abs(d))}</span>`}
+const bmi=(h,w)=>h&&w?w/((h/100)**2):null;
+function renderFit(){const sel=$('fpid');const cur=sel.value||S.fitSel||'';const pl=[...S.players].sort(byNum);
+  sel.innerHTML='<option value="">Odaberi igrača…</option>'+pl.map(p=>`<option value="${esc(p.id)}">#${esc(p.num)} ${esc(p.name)}</option>`).join('');sel.value=P(cur)?cur:'';
+  if(!$('ffields').children.length){$('ffields').innerHTML=MET.map(m=>`<label>${m.l} (${m.u})<input inputmode="${m.beep?'text':'decimal'}" data-m="${m.k}" autocomplete="off"${m.beep?' placeholder="npr. 11/5"':''}></label>`).join('');$('fdate').value=new Date().toISOString().slice(0,10)}
+  if(!pl.length){$('flist').innerHTML='<p class="empty">Prvo dodaj igrače u kartici Momčad.</p>';return}
+  const rows=pl.map(p=>{const ss=MET.map(m=>series(p.id,m.k));const last=ss.map(s=>s.length?s[s.length-1].v:null);
+    return `<tr class="pick${S.fitSel===p.id?' sel':''}" data-fp="${esc(p.id)}"><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td>${MET.map((m,i)=>`<td class="r">${fv(m,last[i])}${delta(m,ss[i])}</td>`).join('')}<td class="r">${nf(bmi(last[0],last[1]))}</td></tr>`}).join('');
+  let det='';const p=P(S.fitSel);
+  if(p){const ents=S.fit.filter(e=>e.pid===p.id).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+    det=`<h3 id="fdet">#${esc(p.num)} ${esc(p.name)} · ${esc(POS[p.pos]||'')}</h3>${ents.length?`<div class="sparks">${MET.map(m=>{const s=series(p.id,m.k);if(!s.length)return '';
+      const vs=s.map(x=>x.v),mn=Math.min(...vs),mx=Math.max(...vs),r=mx-mn||1;const pts=s.map((x,i)=>`${s.length>1?i/(s.length-1)*100:50},${32-(x.v-mn)/r*28}`).join(' ');
+      return `<div class="card spark"><div class="l">${m.l}</div><div class="num">${fv(m,vs[vs.length-1])} <small style="font-size:16px">${m.u}</small></div>${delta(m,s)}
+      <svg viewBox="0 0 100 36" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="var(--or)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg><div class="note">${s.length} mjerenja</div></div>`}).join('')}</div>
+    <div class="scroll"><table><thead><tr><th>Datum</th>${MET.map(m=>`<th class="r">${m.l}</th>`).join('')}<th></th></tr></thead><tbody>${ents.map(e=>`<tr><td style="white-space:nowrap">${esc((e.date||'').split('-').reverse().join('.'))}</td>${MET.map(m=>`<td class="r">${fv(m,e.v[m.k])}</td>`).join('')}<td class="r"><button class="ghost" data-fdel="${esc(e.id)}">${S.delAsk===e.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="empty">Za ovog igrača još nema mjerenja.</p>'}`}
+  $('flist').innerHTML=`<h3>Pregled momčadi</h3><p class="note">Zadnje izmjereno. Strelica: promjena od prethodnog mjerenja, zeleno je napredak. Dodirni igrača za povijest.</p>
+    <div class="scroll"><table><thead><tr><th class="r">#</th><th>Igrač</th>${MET.map(m=>`<th class="r">${m.l}<br><span class="note">${m.u}</span></th>`).join('')}<th class="r">BMI</th></tr></thead><tbody>${rows}</tbody></table></div>${det}`}
+
 /* ---------- routing & events ---------- */
-function view(){const h=(location.hash||'#utakmica').slice(1);const name=['utakmica','momcad','statistika'].includes(h)?h:'utakmica';
-  for(const n of ['utakmica','momcad','statistika'])$('v-'+n).hidden=n!==name;document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===name))}
-function render(){renderLive();renderTeam();renderStats();lsSave()}
+function view(){const h=(location.hash||'#utakmica').slice(1);const V=['utakmica','momcad','statistika','kondicija'];const name=V.includes(h)?h:'utakmica';
+  for(const n of V)$('v-'+n).hidden=n!==name;document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.v===name))}
+function render(){renderLive();renderTeam();renderStats();renderFit();lsSave()}
 window.addEventListener('hashchange',view);
 document.addEventListener('submit',ev=>{ev.preventDefault();
   if(ev.target.id==='pform'){const num=+$('pnum').value,name=$('pname').value.trim(),pos=$('ppos').value;if(!name||!num)return;
     if(S.editId){const p=P(S.editId);if(p)Object.assign(p,{num,name,pos});S.editId=null;$('psubmit').textContent='Dodaj'}else S.players.push({id:uid(),num,name,pos});
     ev.target.reset();savePlayers();render();$('pnum').focus()}
+  if(ev.target.id==='fform'){const pid=$('fpid').value;if(!pid)return toast('Odaberi igrača');const v={};
+    for(const i of $('ffields').querySelectorAll('input')){if(!i.value.trim())continue;const x=i.dataset.m==='beep'?pBeep(i.value):parseFloat(i.value.replace(',','.'));if(isFinite(x))v[i.dataset.m]=x;else return toast('Neispravna vrijednost: '+i.closest('label').firstChild.textContent)}
+    if(!Object.keys(v).length)return toast('Upiši barem jednu vrijednost');
+    S.fit.push({id:uid(),pid,date:$('fdate').value,v});$('ffields').querySelectorAll('input').forEach(i=>i.value='');S.fitSel=pid;saveFit();render();toast('Mjerenje spremljeno');return}
   if(ev.target.id==='mform'){const opp=$('mopp').value.trim();if(!opp)return;const m={id:uid(),opp,date:$('mdate').value,home:$('mhome').value==='1',events:[],clock:0,ended:false};
     S.matches[m.id]=m;S.cur=m.id;S.run=false;saveMatch(m);render()}});
-document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-p]');if(!b)return;const d=b.dataset;
+document.addEventListener('click',ev=>{const b=ev.target.closest('button,[data-p],[data-fp]');if(!b)return;const d=b.dataset;
   if(d.p){if(S.matches[S.cur]?.ended)return toast('Utakmica je završena');sheet(d.p);return}
   if(d.a){const pid=$('sheet').dataset.pid;if(d.a.startsWith('z:')){const[,t,z]=d.a.split(':');closeSheet();addEvent(t,pid,z)}else if(['goal','miss','save','conc'].includes(d.a))sheet(pid,'zone',d.a);else{closeSheet();addEvent(d.a,pid)}return}
+  if(d.fp){S.fitSel=S.fitSel===d.fp?null:d.fp;$('fpid').value=S.fitSel||'';renderFit();const t=$('fdet');if(t)t.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'});return}
+  if(d.fdel){if(S.delAsk!==d.fdel){S.delAsk=d.fdel;renderFit();return}S.fit=S.fit.filter(e=>e.id!==d.fdel);S.delAsk=null;saveFit();render();return}
   if(d.del)return delEvent(d.del);
   if(d.open){S.cur=d.open;S.run=false;location.hash='#utakmica';render();return}
   if(d.edit){const p=P(d.edit);S.editId=p.id;$('pnum').value=p.num;$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
@@ -267,6 +325,7 @@ lsLoad();view();render();status();
   const ok=s=>{if(!s.metadata.fromCache){ready=1;clearTimeout(to);if(!Object.keys(pend).length)status()}};
   const err=()=>{clearTimeout(to);status('Veza s oblakom prekinuta — podaci ostaju na ovom uređaju')};
   db.doc('team/players').onSnapshot(s=>{if(pend.players||busy.players)return;S.players=s.exists?clone(s.data()).list||[]:[];ok(s);render()},err);
+  db.doc('team/fitness').onSnapshot(s=>{if(pend.fit||busy.fit)return;S.fit=s.exists?clone(s.data()).entries||[]:[];if(document.activeElement&&document.activeElement.closest('#fform'))return;render()},err);
   db.collection('matches').onSnapshot(q=>{const n={};for(const d of q.docs){const k='m:'+d.id;if(pend[k]&&pend[k].data===null)continue;n[d.id]=(pend[k]||busy[k])&&S.matches[d.id]?S.matches[d.id]:clone(d.data())}
     for(const id in S.matches)if(!n[id]&&(pend['m:'+id]||busy['m:'+id]))n[id]=S.matches[id];
     if(S.cur&&!n[S.cur])S.cur=null;S.matches=n;ok(q);if($('sheet').hidden)render();else{renderStats();renderTeam()}},err);
