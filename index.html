@@ -510,7 +510,7 @@ function boardInner(f,pos,noArrows,tmp,lu,ballPos,out){pos=pos||f.pos;out=out||[
 function drawBoard(pos,noArrows,ballPos){const pl=TP();if(!pl)return;S.tout=pl.out||[];const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow,pl.lineup,ballPos,pl.out)}
 function renderTac(){S.plays.forEach(mig);const pl=TP();$('tacEd').hidden=!pl;$('tacList').hidden=!!pl;
   if(!pl){const list=[...S.plays].sort((a,b)=>(a.name||'').localeCompare(b.name||'','hr'));
-    $('tacList').innerHTML=`<div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Taktika i polazi</h2><span><button class="pri" id="tacNew">+ Novi polaz</button>${list.length?'':' <button id="tacSample">Učitaj primjer</button>'}</span></div>
+    $('tacList').innerHTML=`<div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Taktika i polazi</h2><span><button class="pri" id="tacNew">+ Novi polaz</button> <button id="tacSample">+ Primjeri polaza</button></span></div>
       ${list.length?`<div class="plays">${list.map(p=>`<button class="play card" data-play="${esc(p.id)}"><svg viewBox="0 -9 200 210" aria-hidden="true">${boardInner(p.frames[0],null,false,null,p.lineup,null,p.out)}</svg><b>${esc(p.name||'Bez naziva')}</b><span class="note">${esc(PCAT[p.cat]||'')} · obrana ${esc(p.form)} · ${p.frames.length} ${p.frames.length===1?'korak':p.frames.length<5?'koraka':'koraka'}</span></button>`).join('')}</div>`
       :'<p class="empty">Još nema polaza. Napravi prvi ili učitaj primjer da vidiš kako ploča radi.</p>'}`;return}
   if(!$('tacCat').options.length){$('tacCat').innerHTML=Object.entries(PCAT).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');$('tacForm').innerHTML=Object.keys(DEF).map(k=>`<option>${k}</option>`).join('')}
@@ -1027,7 +1027,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'bEnd':{const m=S.matches[S.cur];if(!m)return;if(!m.ended){if(S.run)setRun(false);m.ended=true;saveMatch(m)}S.cur=null;render();return}
     case 'bSample':S.players=SAMPLE.map(([name,pos])=>({id:uid(),name,pos}));savePlayers();render();return;
     case 'tacNew':return newPlay();
-    case 'tacSample':return newPlay(true);
+    case 'tacSample':{const have=new Set(S.plays.map(p=>p.name));const add=samplePlays().filter(p=>!have.has(p.name));if(!add.length)return toast('Primjeri polaza su već dodani');S.plays.push(...add);S.tp=add[0].id;S.tf=0;savePlays();renderTac();return toast('Dodano primjera polaza: '+add.length)}
     case 'tacBack':S.tanim=0;S.tp=null;S.delAsk=null;renderTac();return;
     case 'tacPlay':return playAnim();
     case 'tacAddF':{const p=TP();p.frames.splice(S.tf+1,0,nextFrame(p.frames[S.tf]));S.tf++;savePlays();renderTac();return}
@@ -1111,13 +1111,86 @@ async function fbMigrate(){let d;try{d=JSON.parse(localStorage.getItem('klupa:v1
   S.players=d.players||[];S.fit=d.fit||[];S.tr=d.tr||[];S.plays=d.plays||[];S.inj=d.inj||[];S.drills=d.drills||[];S.cal=d.cal||[];S.clubs=d.clubs||{};S.matches=d.matches||{};
   savePlayers();saveFit();saveTr();savePlays();saveInj();saveDrills();saveCal();for(const m of Object.values(S.matches))saveMatch(m);for(const k in S.clubs)queue('club:'+k,'clubs/'+k,S.clubs[k]);
   render();toast('Podaci s ovog uređaja šalju se u oblak')}
+/* ---------- example plays (classic group tactics: križanje, blok i odvajanje pivota, uvođenje drugog pivota, paralelni prodor) ---------- */
+function mkPlay(name,cat,note,steps){const f0=newFrame('6:0');const p={id:uid(),name,cat,form:'6:0',note,lineup:autoLineup(),frames:[f0]};let f=f0;
+  steps.forEach((st,i)=>{if(i){f=nextFrame(f);p.frames.push(f)}
+    f.arrows=st.map(([t,k,to])=>{const a=f.pos[k];if(t==='pass'){const b=f.pos[to];return{t,from:k,to,x1:a[0],y1:a[1],x2:b[0],y2:b[1]}}return{t,from:k,x1:a[0],y1:a[1],x2:to[0],y2:to[1]}})});
+  return p}
+function samplePlays(){return [
+  mkPlay('Križanje LV–SV','nap','SV kreće ulijevo s loptom i veže lijevog polušpicu, LV kreće iza njega prema sredini. SV dodaje LV-u u kretanju, a LV šutira s 9 m ili prebacuje na pivota ako obrana iskorači.',
+    [[['run','a3',[70,106]],['run','a2',[104,98]]],[['pass','a3','a2']],[['shot','a2',[94,2]]]]),
+  mkPlay('Blok i odvajanje pivota (SV)','nap','Pivot izlazi i postavlja blok braniču ispred SV-a. SV prolazi uz blok prema golu. Ako branič preuzme, pivot se odvaja prema 6 m i dobiva loptu.',
+    [[['run','a6',[112,80]]],[['run','a3',[84,90]],['run','a6',[110,64]]],[['pass','a3','a6']],[['shot','a6',[104,2]]]]),
+  mkPlay('Uvođenje krila na drugog pivota','nap','LK uz liniju 6 m ulazi na poziciju drugog pivota između lijevog i srednjeg braniča. Lopta ide na desnu stranu da se obrana pomakne, pa se vraća u sredinu i ubacuje drugom pivotu.',
+    [[['run','a1',[70,62]],['pass','a3','a4']],[['pass','a4','a3']],[['pass','a3','a1']],[['shot','a1',[96,2]]]]),
+  mkPlay('Paralelni prodor udesno','nap','SV napada prostor između braniča i dodaje DV-u, koji također napada prostor prema sredini i dodaje DK-u. DK šutira s krila. Svaki igrač ide prema golu prije dodavanja da veže svog braniča.',
+    [[['run','a3',[116,96]]],[['pass','a3','a4']],[['run','a4',[150,84]]],[['pass','a4','a5']],[['shot','a5',[104,4]]]]),
+  mkPlay('Izmjena mjesta bez lopte LV–LK','nap','Dok lopta kruži desnom stranom, LK i LV mijenjaju mjesta bez lopte. LV ulazi na krilo, LK izlazi na vanjsku poziciju i dobiva loptu u kretanju za šut s 9 m.',
+    [[['run','a1',[50,104]],['run','a2',[18,30]],['pass','a3','a4']],[['pass','a4','a3']],[['pass','a3','a1']],[['shot','a1',[92,2]]]])]}
+
+/* ---------- demo data for guests: a full fictional season so every analysis has something to show ---------- */
+function demoData(){let sd=20261130;const R=()=>{sd|=0;sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+  const ri=(a,b)=>a+Math.floor(R()*(b-a+1)),pick=a=>a[Math.floor(R()*a.length)];const t0=today();
+  const pl=SAMPLE.concat([['Nikola Bošnjak','LK'],['Mario Tomić','DV']]).map(([name,pos],i)=>({id:'demo'+i,name,pos}));const by=pos=>pl.filter(p=>p.pos===pos);
+  pl[3].note='Najjači šut s 9 m u momčadi. Raditi na odluci kad dodati pivotu umjesto šuta.';pl[4].note='Kapetan. Dobro vodi igru, ali previše tehničkih grešaka pod pritiskom.';pl[0].note='Odličan na šutevima s krila, slabiji na 9 m dolje lijevo.';
+  /* matches: every played HRS fixture, with goals matching the official score */
+  const zoneOf=p=>p.pos==='LK'||p.pos==='DK'?(R()<.8?'Krilo':'Kontra'):p.pos==='PIV'?'6 m':R()<.65?'9 m':R()<.6?'6 m':'Kontra';
+  function match(base,us,them){const ev=[];let id=0;const E=(t,type,pid,x)=>ev.push(Object.assign({id:'de'+base.date+(id++),t,type,pid:pid||null},x||{}));
+    const av=pos=>by(pos).filter(p=>!(p===pl[6]&&base.date>=addDays(t0,-13)));const st={};for(const pos of PORD)st[pos]=av(pos)[0];const bench={};for(const pos of PORD)bench[pos]=av(pos)[1]||null;
+    const slots=PORD.map(pos=>({pos,a:st[pos],b:bench[pos],sw:pos==='GK'?ri(1500,2100):bench[pos]?ri(1100,2600):null}));
+    for(const s of slots){E(0,'in',s.a.id);if(s.sw){E(s.sw,'out',s.a.id);E(s.sw,'in',s.b.id)}}
+    const onAt=t=>slots.map(s=>s.sw&&t>=s.sw?s.b:s.a);const gkAt=t=>onAt(t)[0];const fieldAt=t=>onAt(t).slice(1);
+    const w=p=>({LK:1,DK:1,LV:1.6,SV:1.3,DV:1.4,PIV:1.1})[p.pos]||1;const wpick=a=>{const s=a.reduce((x,p)=>x+w(p),0);let r=R()*s;for(const p of a){r-=w(p);if(r<=0)return p}return a[0]};
+    const sev=pl[3].id;let pens=0;
+    for(let i=0;i<us;i++){const t=ri(20,3580);const f=fieldAt(t);const seven=R()<.12&&pens<4;pens+=seven;const p=seven?(f.find(x=>x.id===sev)||f[1]):wpick(f);
+      E(t,'goal',p.id,{zone:seven?'7 m':zoneOf(p),spot:ri(0,8)});if(!seven&&R()<.5){const a=wpick(f.filter(x=>x!==p&&x.pos!=='LK'&&x.pos!=='DK'));E(t,'ast',a.id)}if(seven)E(t-30,'s7w',pick(f).id)}
+    const miss=Math.round(us*(.45+R()*.35));for(let i=0;i<miss;i++){const t=ri(20,3580),p=wpick(fieldAt(t));E(t,'miss',p.id,{zone:R()<.06?'7 m':zoneOf(p),spot:R()<.6?ri(0,8):pick(['out','post','blk'])})}
+    const nums=[3,5,7,9,10,11,14,17,19,23];const oz=()=>pick(['9 m','9 m','6 m','Krilo','Kontra','7 m']);
+    for(let i=0;i<them;i++){const t=ri(20,3580);E(t,'conc',gkAt(t).id,{zone:oz(),spot:ri(0,8),on:pick(nums)})}
+    const sv=Math.round(them*(.35+R()*.25));for(let i=0;i<sv;i++){const t=ri(20,3580);E(t,'save',gkAt(t).id,{zone:oz(),spot:ri(0,8),on:pick(nums)})}
+    const few=(type,a,b,who)=>{for(let i=ri(a,b);i>0;i--){const t=ri(60,3540);E(t,type,(who||wpick)(fieldAt(t)).id)}};
+    few('tf',6,12);few('st',2,6);few('blk',1,4,f=>pick(f.filter(x=>x.pos!=='LK'&&x.pos!=='DK')));few('two',1,4);few('yel',1,2);few('s7c',1,3);
+    for(let i=ri(1,4);i>0;i--)E(ri(60,3540),'o2',null);for(let i=ri(1,3);i>0;i--)E(ri(300,3500),'to',null);for(let i=ri(1,3);i>0;i--)E(ri(300,3500),'oto',null);
+    ev.sort((a,b)=>a.t-b.t||(a.type==='in')-(b.type==='in'));return Object.assign(base,{id:'dm'+base.date,events:ev,clock:3600,ended:true,rpe:ri(7,9)})}
+  const matches={};
+  for(const h of ((S.hrs&&S.hrs.utakmice)||[]).filter(x=>x.r1!=null&&x.datum<=t0)){const home=h.mi==='doma';const m=match({opp:hOpp(h),date:h.datum,home,hrsId:h.id},home?h.r1:h.r2,home?h.r2:h.r1);matches[m.id]=m}
+  const cal=[];const extra=[{opp:'Međimurje',d:-80,cup:true,home:false,us:31,them:27},{opp:'Koprivnica',d:-94,home:true,us:28,them:28},{opp:'Zagorje',d:-24,home:true,us:33,them:29}];
+  for(const x of extra){const date=addDays(t0,x.d);const m=match({opp:x.opp,date,home:x.home,cup:x.cup||undefined,friendly:x.cup?undefined:true},x.us,x.them);matches[m.id]=m;
+    cal.push({id:'dc'+date,kind:'m',friendly:x.cup?undefined:true,cup:x.cup||undefined,date,time:'18:00',title:x.opp,home:x.home,place:x.home?CLUB.hall:'',note:'',doneId:m.id})}
+  cal.push({id:'dcf1',kind:'m',friendly:true,date:addDays(t0,12),time:'19:00',title:'Čakovec',home:false,place:'Dvorana Čakovec',note:'Kontrolna utakmica u prekidu prvenstva'});
+  cal.push({id:'dck1',kind:'m',cup:true,date:addDays(t0,19),time:'18:30',title:'Ivančica',home:true,place:CLUB.hall,note:''});
+  /* drills + plays */
+  const drills=[['Dodavanja u kretanju u trojkama','teh',15],['Šut s 9 m nakon finte','teh',20],['Križanja u paru i trojkama','tak',20],['Napad 6:6 na 6:0 obranu','tak',25],['Obrana 6:0, iskakanje na šutera','tak',20],['Kontranapad 3:2','brz',15],['Snaga – čučanj, iskorak, nordijski','sna',30],['Intervalno trčanje 15/15','izd',20],['Golmani – reakcija i krila','gol',25],['Istezanje i valjak','reg',15]].map(([name,type,dur],i)=>({id:'dd'+i,name,type,dur,desc:''}));
+  S.players=pl;const plays=samplePlays();
+  /* trainings: 3–4 a week for 14 weeks, sRPE per session; one player with a sudden load spike, one injured */
+  const tr=[];const wk0=monday(addDays(t0,-7*14));const inj=pl[6],hot=pl[8];
+  const plan=[[0,'teh',90,5],[1,'sna',75,7],[3,'tak',90,6],[4,'izd',70,7]];
+  for(let w=0;w<15;w++)for(const [dd,type,dur,rpe] of plan){const date=addDays(wk0,7*w+dd);if(date>t0)continue;if(R()<.12)continue;
+    const present=pl.filter(p=>!(p===inj&&date>=addDays(t0,-13))&&!(p===hot&&date<addDays(t0,-7)&&R()<.5)&&R()>.08).map(p=>p.id);
+    const ds=drills.filter(d=>d.type===type||d.type==='reg'||(type==='tak'&&d.type==='teh')).slice(0,3).map(d=>d.id);
+    const t={id:'dt'+date,date,type,dur:dur+ri(-10,10),rpe:Math.max(3,Math.min(9,rpe+ri(-1,1))),note:'',present,drills:ds,plays:type==='tak'?plays.slice(0,2+(w%3)).map(p=>p.id):[]};
+    if(date>=addDays(t0,-6)&&present.includes(hot.id))t.prpe={[hot.id]:9};tr.push(t)}
+  for(const dd of [-5,-3,-1]){const date=addDays(t0,dd);tr.push({id:'dtx'+date,date,type:'izd',dur:80,rpe:null,prpe:{[hot.id]:9},note:'Dodatni individualni rad',present:[hot.id],drills:['dd7'],plays:[]})}
+  /* fitness tests: start of season, mid, latest — mostly progress, a couple of drops for the "pad forme" warning */
+  const fit=[];const dates=[addDays(t0,-96),addDays(t0,-52),addDays(t0,-6)];
+  pl.forEach((p,i)=>{const gk=p.pos==='GK',h=ri(178,198);const base={h,w:Math.round(h-100+ri(-6,8)),fat:+(10+R()*6).toFixed(1),s20:+(3.05+R()*.3+(gk?.12:0)).toFixed(2),s30:0,cmj:ri(36,50)-(gk?4:0),lvl:ri(9,12),sh:ri(1,6),yoyo:ri(12,20)*80,tt:+(9.4+R()*.8).toFixed(2)};
+    base.s30=+(base.s20*1.42).toFixed(2);
+    dates.forEach((date,j)=>{const g=j*(0.4+R()*.6);const drop=j===2&&(p===inj||p===pl[10]);const v={h,w:+(base.w+ri(-1,1)).toFixed(0),fat:+(base.fat-g*.6+(drop?1.5:0)).toFixed(1),s20:+(base.s20*(1-g*.012)*(drop?1.05:1)).toFixed(2),s30:+(base.s30*(1-g*.01)*(drop?1.045:1)).toFixed(2),cmj:Math.round(base.cmj*(1+g*.03)*(drop?.9:1)),yoyo:Math.round((base.yoyo+g*160-(drop?200:0))/40)*40,tt:+(base.tt*(1-g*.01)).toFixed(2)};
+      v.beep=(drop?base.lvl:base.lvl+j)+Math.min(base.sh+j,9)/100;
+      if(j===1)delete v.h;fit.push({id:'df'+i+'_'+j,pid:p.id,date,v})})});
+  const injuries=[{id:'di1',pid:inj.id,kind:'inj',what:'Istegnuće stražnje lože',from:addDays(t0,-13),to:addDays(t0,9),note:'Fizioterapija 3× tjedno, lagano trčanje od idućeg tjedna.',done:false},
+    {id:'di2',pid:pl[9].id,kind:'ill',what:'Gripa',from:addDays(t0,-60),to:addDays(t0,-54),note:'',done:true}];
+  return{players:pl,matches,cal,drills,plays,tr,fit,inj:injuries}}
+async function startGuest(){S.mode='guest';status('Pripremam probne podatke…');
+  if(!S.hrs||!S.hrs.utakmice){try{const r=await fetch('hrs.json',{cache:'no-store'});if(r.ok)S.hrs=await r.json()}catch(e){}}
+  const d=demoData();Object.assign(S,{clubs:{},cur:null,rep:null,prof:null,tp:null,tf:0},d);render();status()}
 /* ---------- start ---------- */
 /* installable + offline when hosted on its own (GitHub Pages etc.); inside claude.ai the page is framed and this is skipped */
 try{if(window.top===window.self&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){
   for(const [r,hr] of [['manifest','manifest.webmanifest'],['apple-touch-icon','icon-192.png']]){const l=document.createElement('link');l.rel=r;l.href=hr;document.head.appendChild(l)}
   navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
 lsLoad();loadHrs();view();render();status();
-(async()=>{if(FB_MODE){const c=$('lgCrest');if(c&&okImg(CLUB.crest))c.innerHTML=imgTag(CLUB.crest,52);db=await fbStart();if(db==='guest'){db=null;S.mode='guest';Object.assign(S,{fit:[],tr:[],plays:[],inj:[],clubs:{},drills:[],cal:[],matches:{},cur:null,players:SAMPLE.map(([name,pos])=>({id:uid(),name,pos}))});render();status();return}if(!db){S.mode='local';return}S.mode='fb'}
+(async()=>{if(FB_MODE){const c=$('lgCrest');if(c&&okImg(CLUB.crest))c.innerHTML=imgTag(CLUB.crest,52);db=await fbStart();if(db==='guest'){db=null;await startGuest();return}if(!db){S.mode='local';return}S.mode='fb'}
   else{try{db=window.claude&&window.claude.use?await window.claude.use('db'):null}catch(e){db=null}
   if(!db){S.mode='local';status();return}
   S.mode='db'}status('Povezujem s oblakom…');let ready=0;const to=setTimeout(()=>{if(!ready)status('Oblak trenutno nije dostupan — radim lokalno')},10000);
