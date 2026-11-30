@@ -218,7 +218,12 @@ function renderStats(){const v=$('v-statistika');const ms=Object.values(S.matche
     <h3>Igrači</h3><div class="scroll"><table><thead><tr><th class="r">#</th><th>Igrač</th><th class="r">Gol/šut</th><th class="r">%</th><th class="r">7 m</th><th class="r">Ast</th><th class="r">TG</th><th class="r hide-s">UL</th><th class="r">2′</th></tr></thead><tbody>
     ${fp.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.g}/${s.sh}</td><td class="r">${pct(s.g,s.sh)}</td><td class="r">${s.g7}/${s.s7}</td><td class="r">${s.ast}</td><td class="r">${s.tf}</td><td class="r hide-s">${s.st}</td><td class="r">${s.two}</td></tr>`).join('')}</tbody></table></div>
     <h3>Golmani</h3><div class="scroll"><table><thead><tr><th class="r">#</th><th>Golman</th><th class="r">Obrane</th><th class="r">Primljeni</th><th class="r">%</th></tr></thead><tbody>
-    ${gks.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.sv}</td><td class="r">${s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table></div>`}
+    ${gks.map(({p,s})=>`<tr><td class="r">${esc(p.num)}</td><td>${esc(p.name)}</td><td class="r">${s.sv}</td><td class="r">${s.conc}</td><td class="r">${pct(s.sv,s.sv+s.conc)}</td></tr>`).join('')}</tbody></table></div>
+    <h3>Obrane po zonama</h3><div class="scroll"><table><thead><tr><th>Golman</th>${ZONES.map(z=>`<th class="r">${z}</th>`).join('')}</tr></thead><tbody>
+    ${gks.concat([{p:null}]).map(({p})=>{const e=evs.filter(x=>(p?x.pid===p.id:gks.some(g=>g.p.id===x.pid))&&(x.type==='save'||x.type==='conc'));
+      return `<tr${p?'':' style="font-weight:700"'}><td>${p?'#'+esc(p.num)+' '+esc(p.name):'Ukupno'}</td>${ZONES.map(z=>{const ez=e.filter(x=>x.zone===z);const sv=ez.filter(x=>x.type==='save').length;
+        return `<td class="r">${sv}/${ez.length}<br><span class="note">${pct(sv,ez.length)}</span></td>`}).join('')}</tr>`}).join('')}</tbody></table></div>
+    <p class="note">Obrane / svi udarci na gol iz te zone. Golovi protivnika upisani bez golmana ne ulaze u ovu tablicu.</p>`}
     ${ms.length?`<h3>Utakmice</h3><ul class="log">${[...ms].reverse().map(m=>{const s=score(m);return `<li><span class="tm">${esc((m.date||'').slice(5).split('-').reverse().join('.'))}</span><span class="tx">${esc(m.opp)} · <b>${s.us}:${s.them}</b></span><button data-open="${esc(m.id)}">Otvori</button><button class="ghost" data-mdel="${esc(m.id)}">${S.delAsk===m.id?'Sigurno?':'Obriši'}</button></li>`}).join('')}</ul>`:''}`}
 
 /* ---------- routing & events ---------- */
