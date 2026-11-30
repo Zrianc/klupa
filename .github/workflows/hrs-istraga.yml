@@ -1,0 +1,28 @@
+# Jednokratna provjera: kako HRS/Sportinfo računa USP (uspješnost) igrača. Može se obrisati.
+name: HRS istraga USP
+
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preuzmi stranicu utakmice i skripte
+        run: |
+          set +e
+          UA="GRK-Varazdin-Klupa (provjera formata, jednokratno)"
+          mkdir -p p && cd p
+          curl -sL -A "$UA" "https://hrs.hr/utakmica/?utakmica=1653068" -o page.html
+          echo "== page size: $(wc -c < page.html)"
+          grep -oE 'src="[^"]+\.js[^"]*"' page.html | sed 's/src="//;s/"$//' | sort -u | tee scripts.txt
+          grep -oE 'https?://[^"'"'"' )]*sportinfo[^"'"'"' )]*' page.html | sort -u | tee -a urls.txt
+          i=0
+          for u in $(cat scripts.txt | grep -i -E 'sportinfo|tablic|utakm|coman'); do
+            i=$((i+1)); curl -sL -A "$UA" "$u" -o s$i.js; echo "== $u ($(wc -c < s$i.js) B)"
+            grep -n -o -i -E '.{0,200}(usp|uspjes|uspješ).{0,300}' s$i.js | head -40
+            grep -o -E '[a-zA-Z0-9_./:-]*coman[a-zA-Z0-9_./?=+"-]*' s$i.js | sort -u | head -40
+          done
+          for u in "https://www.sportinfocentar2.com/coman/utakmica1653068.js" "https://www.sportinfocentar2.com/coman/utakmica/1653068.js"; do
+            curl -sL -A "$UA" "$u" -o u.js; echo "== $u ($(wc -c < u.js) B)"; head -c 3000 u.js; echo
+          done
