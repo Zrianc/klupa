@@ -759,7 +759,7 @@ function dayDetail(ds){const items=calItems().filter(x=>x.date===ds);const d=new
       const act=i.m?(i.m.ended?`<button class="pri" data-rep="${esc(i.m.id)}">Izvještaj</button>`:`<button class="pri" data-open="${esc(i.m.id)}">Nastavi utakmicu</button>`):i.c.id?`<button class="pri" data-cstart="${esc(i.c.id)}">Započni utakmicu</button>`:i.h?`<button class="pri" data-hstart="${esc(i.h.id)}">${i.played?'Upiši statistiku':'Započni utakmicu'}</button>`:'';
       return `<div class="card dcard"><div class="dhead"><span class="vs">${crest(i.home?CLUB.name:i.name,52)}${crest(i.home?i.name:CLUB.name,52)}</span><div><div class="note">${i.round?esc(S.hrs.natjecanje.naziv)+' · '+esc(i.round)+'. kolo':'Utakmica'} · ${i.home?'doma':'vani'}</div><h3 style="margin:2px 0">${esc(pairTxt(i))}</h3>
         <div class="note">${i.time?'u '+esc(i.time)+' · ':i.h?'termin naknadno · ':''}${i.place?esc(i.place):'dvorana nije upisana'}</div></div></div>${body}${i.note?`<p>${esc(i.note)}</p>`:''}
-        <div class="row">${act}${crestBtn(i.name)}${!i.m&&i.c.id?`<button class="ghost" data-cdel="${esc(i.c.id)}">${S.delAsk===i.c.id?'Sigurno?':'Obriši'}</button>`:''}</div></div>`}
+        <div class="row">${act}${crestBtn(i.name)}${i.m?`<button class="ghost" data-mdel2="${esc(i.m.id)}">${S.delAsk===i.m.id?'Sigurno? Briše i statistiku':'Obriši moju utakmicu'}</button>`:''}${!i.m&&i.c.id?`<button class="ghost" data-cdel="${esc(i.c.id)}">${S.delAsk===i.c.id?'Sigurno?':'Obriši'}</button>`:''}</div></div>`}
     const c=x.cal||{};const t=x.ref;const ty=t?t.type:c.title;const tt=TT[ty]||[ty,'#888'];
     return `<div class="card dcard" style="border-left:6px solid ${tt[1]}"><div class="note">Trening${c.time?' · u '+esc(c.time):''}${c.place?' · '+esc(c.place):''}</div><h3 style="margin:2px 0 6px">${esc(tt[0])}</h3>
       ${t?`<p style="margin:0">${esc(t.dur)} min${t.rpe?' · RPE '+esc(t.rpe):''} · ${(t.present||[]).length} od ${S.players.length} igrača</p>
@@ -796,6 +796,7 @@ function renderCal(){if(!$('ctype').options.length){$('ctype').innerHTML=Object.
       <div class="card kpi nxt">${nx?crest(nx.i.name,44):''}<div><div class="num" style="font-size:22px">${nx?esc(nx.i.name):'–'}</div><div class="l">${nx?`Sljedeća · ${esc(dmy(nx.x.date))}${nx.i.time?' u '+esc(nx.i.time):''} · ${nx.i.home?'doma':'vani'}`:'Nema zakazane utakmice'}</div></div></div></div>
     <div class="row"><span class="seg2"><button data-cv="up" aria-pressed="${up}">Nadolazeće</button><button data-cv="past" aria-pressed="${!up}">Prošlo</button></span></div>
     ${list.length?`<ul class="log cal">${list.map(calRow).join('')}</ul>`:`<p class="empty">${up?'Ništa nije zakazano.':'Još nema prošlih događaja.'}</p>`}
+    ${(()=>{const n=S.cal.filter(c=>c.kind==='m').length+Object.values(S.matches).filter(m=>!m.hrsId).length;return n?`<div class="row"><button class="ghost" id="calWipe">${S.delAsk==='wipe'?`Sigurno? Briše ${n} ručno dodanih utakmica i njihovu statistiku`:`Obriši ručno dodane utakmice (${n})`}</button></div><p class="note">Službene utakmice s HRS-a ostaju. Briše utakmice koje si sam dodao u kalendar ili pokrenuo bez HRS-a.</p>`:''})()}
     ${hrsTable()}
     ${opps.length?`<details class="card" style="margin-top:16px"><summary>Grbovi klubova</summary><p class="note">Grbovi iz HRS-a dolaze sami. Ovdje možeš staviti svoju sliku za klub koji je nema ili ju zamijeniti.</p><ul class="log" style="margin-top:8px">${opps.map(o=>`<li><span class="mc">${crest(o,36)}</span><span class="tx">${esc(o)}</span>${crestBtn(o)}</li>`).join('')}</ul></details>`:''}`}
 
@@ -867,6 +868,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   if(d.cday){const has=calItems().some(x=>x.date===d.cday);S.calSel=d.cday;S.delAsk=null;if(!has){openCalForm(d.cday);renderCal();return}renderCal();const el=$('cday');if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});return}
   if(d.cm){if(d.cm==='0'){S.calM=today().slice(0,7);S.calSel=today()}else{const[y,mo]=S.calM.split('-').map(Number);const n=new Date(y,mo-1+(+d.cm),1);S.calM=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')}renderCal();return}
   if(d.cadd){openCalForm(d.cadd);return}
+  if(d.mdel2){if(S.delAsk!==d.mdel2){S.delAsk=d.mdel2;renderCal();return}delete S.matches[d.mdel2];if(S.cur===d.mdel2)S.cur=null;for(const c of S.cal)if(c.doneId===d.mdel2){S.cal=S.cal.filter(x=>x!==c);saveCal()}S.delAsk=null;queue('m:'+d.mdel2,'matches/'+d.mdel2,null);render();toast('Utakmica obrisana');return}
   if(d.hstart){const hm=(S.hrs&&S.hrs.utakmice||[]).find(x=>String(x.id)===d.hstart);if(!hm)return;const ex=Object.values(S.matches).find(m=>m.hrsId===hm.id);if(ex){S.cur=ex.id}else{const m={id:uid(),opp:hOpp(hm),date:hm.datum,home:hm.mi==='doma',hrsId:hm.id,events:[],clock:0,ended:false};S.matches[m.id]=m;S.cur=m.id;saveMatch(m)}S.run=false;S.rep=null;location.hash='#utakmica';render();scrollTo(0,0);return}
   if(d.tedit2){location.hash='#treninzi';view();const bt=document.querySelector(`[data-tedit="${CSS.escape(d.tedit2)}"]`);if(bt)bt.click();return}
   if(d.cdel){if(S.delAsk!==d.cdel){S.delAsk=d.cdel;renderCal();return}S.cal=S.cal.filter(x=>x.id!==d.cdel);S.delAsk=null;saveCal();render();return}
@@ -896,6 +898,9 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'profBack':location.hash='#momcad';return;
     case 'profEdit':{const p=P(S.prof);if(!p)return;location.hash='#momcad';S.editId=p.id;$('pname').value=p.name;$('ppos').value=p.pos;$('psubmit').textContent='Spremi';$('pname').focus();return}
     case 'dcancel':drReset();return;
+    case 'calWipe':{if(S.delAsk!=='wipe'){S.delAsk='wipe';renderCal();return}S.delAsk=null;
+      const ids=Object.values(S.matches).filter(m=>!m.hrsId).map(m=>m.id);for(const id of ids){delete S.matches[id];queue('m:'+id,'matches/'+id,null)}if(ids.includes(S.cur))S.cur=null;
+      const n=S.cal.filter(c=>c.kind==='m').length;S.cal=S.cal.filter(c=>c.kind!=='m');saveCal();S.calSel=null;render();toast(`Obrisano: ${ids.length+n}`);return}
     case 'ccancel':$('cformW').hidden=true;return;
     case 'bUndo':{const m=S.matches[S.cur];const e=m&&m.events[m.events.length-1];if(e)delEvent(e.id);return}
     case 'bEnd':{const m=S.matches[S.cur];if(!m)return;if(!m.ended){if(S.run)setRun(false);m.ended=true;saveMatch(m)}S.cur=null;render();return}
