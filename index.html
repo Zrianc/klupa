@@ -459,7 +459,7 @@ function renderLive(){const v=$('v-utakmica');if(S.rep&&S.matches[S.rep])return 
       <button id="bOpp">+ Gol protivnika</button><button id="bUndo">Poništi zadnje</button></div>
     <div class="ctrl2"><button id="bTO"${cnt(m,'to')>=3?' disabled':''}>Time-out ${cnt(m,'to')}/3</button><button id="bOTO"${cnt(m,'oto')>=3?' disabled':''}>T-O protivnik ${cnt(m,'oto')}/3</button><button id="bO2">2′ protivnik</button></div></div>
     ${pl.length?courtBlock(m,pl):'<p class="empty">Nema igrača. Dodaj ih u kartici Momčad.</p>'}
-    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tijek utakmice</h3><span><button data-rep="${esc(m.id)}">Izvještaj</button> <button id="bEnd">${m.ended?'Zatvori':'Završi utakmicu'}</button></span></div>
+    <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tijek utakmice</h3><span><button data-rep="${esc(m.id)}">Izvještaj</button> <button id="bEnd">${m.ended?'Zatvori':'Završi utakmicu'}</button>${m.ended?'':` <button class="ghost" id="bCancel">${notStarted(m)?'Odustani':S.delAsk==='mc'?'Sigurno? Briše i upisano':'Obriši utakmicu'}</button>`}</span></div>
     ${m.events.length?`<ul class="log">${[...m.events].reverse().slice(0,40).map(e=>{const p=P(e.pid);return `<li><span class="tm">${fmt(e.t)}</span><span class="tx"><span class="dot" style="background:${COL[e.type]||'var(--muted)'}"></span>${T[e.type]}${e.zone?' · '+esc(e.zone):''}${e.spot!=null?' · '+esc(spotName(e.spot)):''}${p?` · ${esc(p.name)}`:''}${e.on?` · protivnik #${esc(e.on)}`:''}</span><button class="ghost" data-del="${esc(e.id)}" aria-label="Obriši događaj">✕</button></li>`}).join('')}</ul>`:'<p class="empty">Dodirni igrača za unos gola, promašaja, obrane ili kazne.</p>'}`}
 
 
@@ -469,6 +469,8 @@ function pTile(m,p,big){const st=stat(m.events,p.id),sl=susLeft(m,p.id),gk=p.pos
   return `<button class="tile ${big?'big':'small'}${gk?' gk':''}${sl>0?' sus':''}${on?' on':''}${aw&&!on?' away':''}" data-p="${esc(p.id)}" aria-label="${esc(p.name)}${on?', na terenu':''}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="pab">${PAB[p.pos]||esc(p.pos)}</span>
     <span class="nm">${big&&first?`<small>${esc(first)}</small>`:''}${esc(big?last:p.name)}</span>${aw?stb(p.id):''}
     <span class="sm">${big?`<span data-min="${esc(p.id)}">${minTxt(m,p.id)}</span>`:''}${gk?`Obrane ${st.sv}/${st.sv+st.conc}${big?' · '+pct(st.sv,st.sv+st.conc):''}`:`Gol ${st.g}/${st.sh}${big&&st.ast?' · Ast '+st.ast:''}${st.two?' · '+st.two+'×2′':''}`}</span></button>`}
+/* nothing real recorded yet: clock never ran and only line-up events */
+const notStarted=m=>!(m.clock>0)&&!(S.run&&S.cur===m.id)&&m.events.every(e=>e.type==='in'||e.type==='out');
 function courtBlock(m,pl){const on=pl.filter(p=>onCourt(m,p.id)),off=pl.filter(p=>!onCourt(m,p.id));const n=on.length;const want=7;
   const cls=n===want?'ok':n===0?'':'warn';
   return `<div class="courtHd"><h3>Na terenu <span class="cnt ${cls}">${n}/${want}</span></h3><button class="pri" id="bCourt2">${n?'Izmjena':'Odaberi početnih 7'}</button></div>
@@ -1082,6 +1084,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'fbMig':{if(S.delAsk!=='mig'){S.delAsk='mig';renderTeam();return}S.delAsk=null;fbMigrate();return}
     case 'ccancel':$('cformW').hidden=true;return;
     case 'bUndo':{const m=S.matches[S.cur];const e=m&&m.events[m.events.length-1];if(e)delEvent(e.id);return}
+    case 'bCancel':{const m=S.matches[S.cur];if(!m)return;if(!notStarted(m)&&S.delAsk!=='mc'){S.delAsk='mc';renderLive();return}
+      if(S.run)setRun(false);S.delAsk=null;delete S.matches[m.id];for(const c of S.cal)if(c.doneId===m.id){delete c.doneId;saveCal()}queue('m:'+m.id,'matches/'+m.id,null);S.cur=null;render();scrollTo(0,0);return toast('Utakmica vraćena u raspored, možeš je započeti kad bude')}
     case 'bEnd':{const m=S.matches[S.cur];if(!m)return;if(!m.ended){if(S.run)setRun(false);m.ended=true;saveMatch(m)}S.cur=null;render();return}
     case 'bSample':S.players=SAMPLE.map(([name,pos])=>({id:uid(),name,pos}));savePlayers();render();return;
     case 'tacNew':return newPlay();
