@@ -152,8 +152,9 @@ textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--li
 .stb{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap;line-height:1.5}
 a.pl{color:inherit;text-decoration:none;border-bottom:1px dashed var(--muted)}
 
-.tacHelp{border:1px solid var(--line);border-radius:12px;padding:10px 14px;margin:0 0 10px;background:light-dark(#f4f7fd,#111c31)}.tacHelp summary{font-weight:700;cursor:pointer;color:light-dark(var(--court2),#9cc2ff)}.tacHelp ol{margin:8px 0 6px;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.4}.tacHelp p{margin:4px 0 0}
-.tacHint{margin:6px 0 4px;font-weight:600;color:light-dark(var(--court2),#9cc2ff)}
+.tacHelpBg{position:fixed;inset:0;z-index:30;background:rgba(6,12,24,.55);display:grid;place-items:center;padding:16px}.tacHelp{width:min(560px,100%);max-height:calc(100vh - 32px);overflow:auto;border-radius:16px;padding:18px;background:var(--card);border:1px solid var(--line);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.tacHintRow{margin:6px 0 4px;justify-content:space-between;flex-wrap:nowrap;align-items:center}.tacHintRow .tacHint{margin:0}.info{flex:none;width:34px;height:34px;min-height:0!important;padding:0!important;border-radius:50%;font:italic 700 18px Georgia,serif;display:grid;place-items:center;border:2px solid light-dark(var(--court2),#9cc2ff);color:light-dark(var(--court2),#9cc2ff);background:transparent}.tacHelp ol{margin:8px 0 6px;padding-left:20px;display:grid;gap:6px;font-size:15px;line-height:1.4}.tacHelp p{margin:4px 0 0}
+.tacHint{font-weight:600;color:light-dark(var(--court2),#9cc2ff)}
 .btn2{display:flex;flex-direction:column;gap:6px;align-items:stretch}.btn2 button{min-height:36px;padding:0 12px}
 .courtHd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 8px}.courtHd h3{margin:0;display:flex;align-items:center;gap:8px}.courtHd.bench{margin-top:18px}
 .cnt{font-size:15px;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}.cnt.ok{background:var(--grn);color:#fff}.cnt.warn{background:var(--or);color:#1a0d00}
@@ -286,7 +287,7 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
       <div class="row" style="margin-top:0;justify-content:space-between"><button class="ghost" id="tacBack">← Svi polazi</button><span class="note" id="tacSaved"></span></div>
       <div class="taced">
         <div>
-<details class="tacHelp" id="tacHelp"><summary>Kako nacrtati polaz</summary>
+<div class="tacHelpBg" id="tacHelp" hidden role="dialog" aria-modal="true" aria-labelledby="tacHelpT"><div class="tacHelp"><div class="row" style="margin:0;justify-content:space-between"><h3 id="tacHelpT" style="margin:0">Kako nacrtati polaz</h3><button class="ghost" id="tacHelpX" aria-label="Zatvori">✕</button></div>
             <ol>
               <li><b>Postavi osnovu.</b> U obrascu uz ploču (na mobitelu ispod nje) odaberi vrstu (napad, kontra, igrač više/manje…) i obranu protivnika (6:0, 5:1, 3:2:1…). Igrači se sami postave na pozicije, a <b>Automatski po pozicijama</b> stavlja tvoje igrače iz Momčadi.</li>
               <li><b>Pomakni</b>: povuci igrača prstom ili mišem gdje treba stajati. Povuci <b>loptu</b> na igrača koji počinje s njom.</li>
@@ -297,11 +298,11 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
               <li><b>▶ Pokreni</b> pušta cijeli polaz korak po korak: igrači trče, a lopta putuje od igrača do igrača.</li>
             </ol>
             <p class="note">Pogrešna strelica: <b>Poništi strelicu</b> (zadnju) ili alat <b>Briši strelicu</b> pa dodirni strelicu. Krivi korak: odaberi ga i <b>Obriši korak</b>. Obranu za određeni korak pomakni alatom Pomakni pa <b>Postavi obranu u ovom koraku</b>. Sve se sprema samo.</p>
-          </details>
+          <button class="pri" id="tacHelpOk" style="width:100%;margin-top:10px">Razumijem</button></div></div>
           <div class="seg" id="tacModes" role="group" aria-label="Alat">
             <button data-mode="move">Pomakni</button><button data-mode="run">Kretanje</button><button data-mode="pass">Dodavanje</button><button data-mode="shot">Šut</button><button data-mode="erase">Briši strelicu</button>
           </div>
-          <p class="note tacHint" id="tacHint"></p>
+          <div class="row tacHintRow"><p class="note tacHint" id="tacHint"></p><button class="info" id="tacInfo" aria-label="Upute za crtanje" title="Upute za crtanje">i</button></div>
           <svg id="tboard" viewBox="0 -9 200 210" role="img" aria-label="Rukometni teren s igračima"></svg>
           <div class="row" id="tacFrames"></div>
           <div class="row"><button class="pri" id="tacPlay">▶ Pokreni</button><button id="tacUndo">Poništi strelicu</button></div>
@@ -583,7 +584,7 @@ function boardInner(f,pos,noArrows,tmp,lu,ballPos,out){pos=pos||f.pos;out=out||[
   return s}
 function drawBoard(pos,noArrows,ballPos){const pl=TP();if(!pl)return;S.tout=pl.out||[];const f=pl.frames[S.tf];$('tboard').innerHTML=boardInner(f,pos,noArrows,S.tdrag&&S.tdrag.arrow,pl.lineup,ballPos,pl.out)}
 const TMHINT={move:'Pomakni: povuci igrača ili loptu na novo mjesto.',run:'Kretanje: povuci od igrača do mjesta kamo trči.',pass:'Dodavanje: povuci od igrača s loptom do igrača koji prima.',shot:'Šut: povuci od igrača s loptom prema golu.',erase:'Briši: dodirni strelicu koju želiš maknuti.'};
-function tacHelpUi(){const h=$('tacHint');if(h)h.textContent=TMHINT[S.tm||'move']||'';const d=$('tacHelp');if(d&&!d.dataset.init){d.dataset.init=1;d.open=!pref('tacHelpSeen');d.addEventListener('toggle',()=>{if(!d.open)pref('tacHelpSeen','1')})}}
+function tacHelpUi(){const h=$('tacHint');if(h)h.textContent=TMHINT[S.tm||'move']||'';}
 function renderTac(){setTimeout(tacHelpUi);S.plays.forEach(mig);const pl=TP();$('tacEd').hidden=!pl;$('tacList').hidden=!!pl;
   if(!pl){const list=[...S.plays].sort((a,b)=>(a.name||'').localeCompare(b.name||'','hr'));
     $('tacList').innerHTML=`<div class="row" style="margin-top:0;justify-content:space-between"><h2 style="margin:0">Taktika i polazi</h2><span><button class="pri" id="tacNew">+ Novi polaz</button> <button id="tacSample">+ Primjeri polaza</button></span></div>
@@ -1110,6 +1111,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'tacSample':{const have=new Set(S.plays.map(p=>p.name));const add=samplePlays().filter(p=>!have.has(p.name));if(!add.length)return toast('Primjeri polaza su već dodani');S.plays.push(...add);S.tp=add[0].id;S.tf=0;savePlays();renderTac();return toast('Dodano primjera polaza: '+add.length)}
     case 'tacBack':S.tanim=0;S.tp=null;S.delAsk=null;renderTac();return;
     case 'tacPlay':return playAnim();
+    case 'tacInfo':$('tacHelp').hidden=false;$('tacHelpOk').focus();return;
+    case 'tacHelpX':case 'tacHelpOk':$('tacHelp').hidden=true;$('tacInfo').focus();return;
     case 'tacAddF':{const p=TP();p.frames.splice(S.tf+1,0,nextFrame(p.frames[S.tf]));S.tf++;savePlays();renderTac();return}
     case 'tacDelF':{const p=TP();if(p.frames.length>1){p.frames.splice(S.tf,1);S.tf=Math.max(0,S.tf-1);savePlays();renderTac()}return}
     case 'tacUndo':{const p=TP();p.frames[S.tf].arrows.pop();savePlays();drawBoard();return}
@@ -1122,7 +1125,8 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
     case 'shClose':return closeSheet();
     case 'tUndo':{$('toast').hidden=true;const id=$('toast').dataset.eid;if(id)delEvent(id);return}}});
 $('sheet').addEventListener('click',ev=>{if(ev.target.id==='sheet')closeSheet()});
-document.addEventListener('keydown',ev=>{if(ev.key==='Escape')closeSheet()});
+document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){closeSheet();const h=$('tacHelp');if(h)h.hidden=true}});
+document.addEventListener('click',ev=>{if(ev.target.id==='tacHelp')ev.target.hidden=true});
 document.addEventListener('change',ev=>{const p=TP();if(p&&ev.target.id==='tacCat'){p.cat=ev.target.value;applyCat(p);savePlays();renderTac();if(p.cat==='vise')toast('Protivnik igra s 5 u obrani');if(p.cat==='manje')toast('Napadate s 5 – bez: '+POS[ALAB[AKEYS.indexOf(p.missA||'a6')]])}
   if(p&&ev.target.id==='tacMiss'){p.missA=ev.target.value;applyCat(p);savePlays();renderTac()}if(p&&ev.target.id==='tacForm'){p.form=ev.target.value;savePlays()}if(p&&ev.target.dataset.lu){p.lineup=p.lineup||{};const k=ev.target.dataset.lu,v=ev.target.value;for(const x in p.lineup)if(v&&p.lineup[x]===v&&x!==k)delete p.lineup[x];if(v)p.lineup[k]=v;else delete p.lineup[k];savePlays();renderTac()}if(ev.target.id==='ssel'){S.statSel=ev.target.value;renderStats()}
   if(ev.target.dataset.prpe){const v=ev.target.value;if(v)S.trP[ev.target.dataset.prpe]=+v;else delete S.trP[ev.target.dataset.prpe]}
