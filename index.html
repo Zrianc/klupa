@@ -1006,13 +1006,19 @@ function best7Card(ms){const b=best7(ms);if(!b.some(x=>x.c))return '';
 function sitTable(ms){const t=sitSum(ms);const ks=['ravno','vise','manje'].filter(k=>t[k]&&(t[k].sh||t[k].conc||t[k].tf));if(!ks.length)return '';
   return `<h3>Brojčano stanje</h3><div class="scroll"><table><thead><tr><th>Situacija</th><th class="r">Naš šut</th><th class="r">%</th><th class="r">TG</th><th class="r">Primljeni</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${SITL[k]}</td><td class="r">${t[k].g}/${t[k].sh}</td><td class="r">${pct(t[k].g,t[k].sh)}</td><td class="r">${t[k].tf}</td><td class="r">${t[k].conc}</td></tr>`).join('')}</tbody></table></div>
   <p class="note">Računa se iz isključenja: naših 2 minute i crvenih kartona te tipke "2′ protivnik". Prazan gol (7:6) se ne prati.</p>`}
-function transCard(evs){const ours=z=>evs.filter(e=>e.pid&&(e.type==='goal'||e.type==='miss')&&e.zone===z),th=z=>evs.filter(e=>['conc','opp','save'].includes(e.type)&&e.zone===z);
-  const rows=TRANS.map(z=>{const o=ours(z),t=th(z);return{z,g:o.filter(e=>e.type==='goal').length,n:o.length,c:t.filter(e=>e.type!=='save').length,tn:t.length}});
+/* numerical situation (6:6, more, fewer) at the moment of each event */
+function sitMap(){const w=new WeakMap();for(const m of Object.values(S.matches)){const ours=[],theirs=[];for(const e of m.events){if(e.type==='two'||e.type==='red')ours.push(e.t);if(e.type==='o2')theirs.push(e.t);
+  const a=6-ours.filter(t=>e.t>=t&&e.t<t+120).length,b=6-theirs.filter(t=>e.t>=t&&e.t<t+120).length;w.set(e,a===b?'ravno':a>b?'vise':'manje')}}return w}
+function transCard(evs){const sm=sitMap();const inZ=(e,z)=>z==='Postavljena obrana'?!!e.zone&&!TRANS.includes(e.zone):e.zone===z;
+  const ours=z=>evs.filter(e=>e.pid&&(e.type==='goal'||e.type==='miss')&&inZ(e,z)),th=z=>evs.filter(e=>['conc','opp','save'].includes(e.type)&&inZ(e,z));
+  const rows=['Postavljena obrana',...TRANS].map(z=>{const o=ours(z),t=th(z);return{z,g:o.filter(e=>e.type==='goal').length,n:o.length,c:t.filter(e=>e.type!=='save').length,tn:t.length}});
   const tot=rows.reduce((a,r)=>({g:a.g+r.g,n:a.n+r.n,c:a.c+r.c,tn:a.tn+r.tn}),{g:0,n:0,c:0,tn:0});if(!tot.n&&!tot.tn)return '';
   const td=(g,n)=>`<td class="r">${g}${n?` <span class="note">/ ${n} · ${pct(g,n)}</span>`:''}</td>`;
-  return `<h3>Kontra, polukontra i brzi centar</h3><div class="scroll"><table><thead><tr><th></th><th class="r">Naši golovi</th><th class="r">Primljeni golovi</th></tr></thead><tbody>
-    ${rows.map(r=>`<tr><td>${r.z}</td>${td(r.g,r.n)}${td(r.c,r.tn)}</tr>`).join('')}<tr style="font-weight:700"><td>Ukupno</td>${td(tot.g,tot.n)}${td(tot.c,tot.tn)}</tr></tbody></table></div>
-  <p class="note">Naši: golovi / šutevi iz te faze. Primljeni: golovi / šutevi protivnika (uključuje obrane). Bilježi se kad pri unosu gola, promašaja ili obrane odabereš fazu.</p>`}
+  const srow=(k,l)=>{const o=evs.filter(e=>e.pid&&(e.type==='goal'||e.type==='miss')&&sm.get(e)===k),t=evs.filter(e=>['conc','opp','save'].includes(e.type)&&sm.get(e)===k);
+    return{l,g:o.filter(e=>e.type==='goal').length,n:o.length,c:t.filter(e=>e.type!=='save').length,tn:t.length}};const sit=[srow('vise','Igrač više'),srow('manje','Igrač manje')];
+  return `<h3>Postavljena obrana, brza igra, igrač više i manje</h3><div class="scroll"><table><thead><tr><th></th><th class="r">Naši golovi</th><th class="r">Primljeni golovi</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${r.z}</td>${td(r.g,r.n)}${td(r.c,r.tn)}</tr>`).join('')}<tr style="font-weight:700"><td>Ukupno</td>${td(tot.g,tot.n)}${td(tot.c,tot.tn)}</tr><tr><td colspan="3" class="note" style="padding-top:14px"><b>Brojčano stanje</b></td></tr>${sit.map(r=>`<tr><td>${r.l}</td>${td(r.g,r.n)}${td(r.c,r.tn)}</tr>`).join('')}</tbody></table></div>
+  <p class="note">Postavljena obrana: naš napad na postavljenu obranu protivnika (krilo, 6 m, 9 m, 7 m), a kod primljenih golova napad protivnika na našu postavljenu obranu. Naši: golovi / šutevi. Primljeni: golovi / šutevi protivnika (uključuje obrane). Igrač više/manje: prema isključenjima (2′ naših i 2′ protivnika) u trenutku šuta, bez obzira na zonu. Šutevi bez odabrane zone ne ulaze u faze.</p>`}
 function attCard(evs){const a=attacks(evs);if(!a.n&&!a.them.n)return '';
   return `${transCard(evs)}<h3>Napadi</h3><div class="kpis"><div class="card kpi"><div class="num">${pct(a.g,a.n)}</div><div class="l">Učinkovitost napada (${a.g} golova / ${a.n} napada)</div></div>
     <div class="card kpi"><div class="num">${pct(a.pz.g,a.pz.n)}</div><div class="l">Pozicijski napad (${a.pz.g}/${a.pz.n})</div></div>
