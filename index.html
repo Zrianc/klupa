@@ -507,11 +507,11 @@ function setRun(on){const m=S.matches[S.cur];if(!m)return;if(!on&&S.run){m.clock
 function renderTeam(){const pv=$('ppos').value;$('ppos').innerHTML=Object.entries(POS).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
   if(pv)$('ppos').value=pv;const pl=[...S.players].sort(byPos);
   const aw=pl.filter(p=>away(p.id));
-  $('plist').innerHTML=(pl.length?`${aw.length?`<div class="warn"><b>Nedostupni (${aw.length}):</b> ${aw.map(p=>`<a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a>${stb(p.id)}`).join(' ')}</div>`:''}<h3>${pl.length} igrača</h3><p class="note">Dodirni ime za profil igrača: statistika, kondicija, ozljede, bilješke.</p><table class="stack"><thead><tr><th>Ime</th><th></th></tr></thead><tbody>${pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<tr class="gh"><td colspan="2">${esc(POS[p.pos]||p.pos)} · ${pl.filter(x=>x.pos===p.pos).length}</td></tr>`:''}<tr><td><a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a>${stb(p.id)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
+  $('plist').innerHTML=(pl.length?`${aw.length?`<div class="warn"><b>Nedostupni (${aw.length}):</b> ${aw.map(p=>`<a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a>${stb(p.id)}`).join(' ')}</div>`:''}<h3>${pl.length} igrača</h3><p class="note">Dodirni ime za profil igrača: statistika, kondicija, ozljede, bilješke.</p><table class="stack"><thead><tr><th>Ime</th><th></th></tr></thead><tbody>${pl.map((p,i)=>`${i===0||pl[i-1].pos!==p.pos?`<tr class="gh"><td colspan="2">${esc(POS[p.pos]||p.pos)} · ${pl.filter(x=>x.pos===p.pos).length}</td></tr>`:''}<tr><td><a class="pl" href="#profil" data-prof="${esc(p.id)}">${esc(p.name)}</a>${stb(p.id)}${hrsMini(p)}</td><td class="r"><button data-edit="${esc(p.id)}">Uredi</button> <button class="ghost" data-pdel="${esc(p.id)}">${S.delAsk===p.id?'Sigurno?':'Obriši'}</button></td></tr>`).join('')}</tbody></table>`
    :`<div class="empty"><p>Momčad je prazna. Dodaj igrače gore ili učitaj primjer da odmah isprobaš.</p><button id="bSample">Učitaj primjer momčadi</button></div>`)}
 
 /* ---------- stats ---------- */
-function renderStats(){renderStats0();const v=$('v-statistika');const c=hrsStatsCard();if(c)v.insertAdjacentHTML('beforeend',c)}
+function renderStats(){renderStats0();const v=$('v-statistika');const c=hrsStatsCard();if(!c)return;const e=v.querySelector('p.empty');if(e){e.textContent='Tvoja detaljna statistika (šut po zonama, obrane, minute, ocjene) pojavi se kad utakmicu upišeš u Klupi. Do tada ovdje je službena statistika s HRS-a.';e.insertAdjacentHTML('afterend',c)}else v.insertAdjacentHTML('beforeend',c)}
 function renderStats0(){const v=$('v-statistika');const allM=RM();const ms=allM.filter(m=>inComp(m,S.statComp)).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
   const sel=S.statSel==='all'||!S.matches[S.statSel]?ms:[S.matches[S.statSel]];const valid=new Set(S.players.map(p=>p.id));
   /* only players who are in the squad now; events of removed players no longer count */
@@ -806,7 +806,9 @@ function repText(m){const r=repLines(m);const L=[`${m.home?'Doma':'Vani'} · ${d
 /* ---------- official HRS match record (zapisnik): scorers, 7 m, suspensions, cards, timeline ---------- */
 const hrsM=id=>((S.hrs&&S.hrs.utakmice)||[]).find(x=>String(x.id)===String(id));
 const normN=t=>String(t||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/đ/g,'d').replace(/\s+/g,' ').trim();
-const rosterOf=name=>{const n=normN(name);return S.players.find(p=>normN(p.name)===n)||null};
+/* match an HRS name to the squad: exact, then surname + first initial, then a unique surname */
+const rosterOf=name=>{const n=normN(name);let r=S.players.find(p=>normN(p.name)===n);if(r)return r;const w=n.split(' '),sur=w[w.length-1],ini=w[0][0];
+  const bySur=S.players.filter(p=>{const q=normN(p.name).split(' ');return q.includes(sur)});r=bySur.find(p=>normN(p.name)[0]===ini);if(r)return r;return bySur.length===1?bySur[0]:null};
 const ZTIP={gol:'gol',gol7:'gol sedmerac',prom7:'sedmerac promašaj',prom:'promašaj','2min':'isključenje 2′','4min':'isključenje 4′',zk:'žuti karton',ck:'crveni karton',to:'time-out','7mzar':'izboren sedmerac','7mskr':'skrivljen sedmerac'};
 function zapTable(list,link){const rows=[...list].sort((a,b)=>(a.dres??999)-(b.dres??999));
   return `<div class="tbl"><table class="zt"><thead><tr><th>#</th><th style="text-align:left">Igrač</th><th>Gol</th><th>7 m</th><th>2′</th><th>ŽK</th><th>CK</th></tr></thead><tbody>${rows.map(p=>{const rp=link&&rosterOf(p.ime);
@@ -829,7 +831,9 @@ function hrsSeason(){const t=new Map();let n=0;for(const x of (S.hrs&&S.hrs.utak
 function hrsStatsCard(){const h=hrsSeason();if(!h.n)return '';
   return `<div class="card" style="margin-top:16px"><h3 style="margin-top:0">Službena statistika HRS · ${esc(S.hrs.natjecanje.naziv)}</h3><p class="note" style="margin-top:0">Iz zapisnika ${h.n} odigranih utakmica prvenstva, za cijelu sezonu.</p>
   <div class="tbl"><table class="zt"><thead><tr><th style="text-align:left">Igrač</th><th>Utk</th><th>Gol</th><th>Ø</th><th>7 m</th><th>2′</th><th>ŽK</th><th>CK</th></tr></thead><tbody>${h.rows.map(r=>{const rp=rosterOf(r.ime);return `<tr><td style="text-align:left">${rp?`<a class="pl" href="#profil" data-prof="${esc(rp.id)}">${esc(r.ime)}</a>`:esc(r.ime)}</td><td>${r.ut}</td><td><b>${r.g}</b></td><td>${nf(r.g/r.ut)}</td><td>${r.s7?r.g7+'/'+r.s7:''}</td><td>${r.two||''}</td><td>${r.zk||''}</td><td>${r.ck||''}</td></tr>`}).join('')}</tbody></table></div></div>`}
-function hrsProfLine(p){const h=hrsSeason();const r=h.rows.find(x=>normN(x.ime)===normN(p.name));if(!r)return '';
+const golW=n=>{const a=n%10,b=n%100;return a===1&&b!==11?'gol':a>=2&&a<=4&&(b<12||b>14)?'gola':'golova'};
+function hrsMini(p){const r=hrsSeason().rows.find(x=>rosterOf(x.ime)===p);return r?`<div class="note">HRS: ${r.g} ${golW(r.g)} u ${r.ut} utk.${r.two?' · '+r.two+'× 2′':''}</div>`:''}
+function hrsProfLine(p){const h=hrsSeason();const r=h.rows.find(x=>rosterOf(x.ime)===p);if(!r)return '';
   return `<div class="card" style="margin-top:12px"><h3 style="margin-top:0">Službeno (HRS) · sezona</h3><div class="kpis" style="margin:0"><div class="kpi"><div class="num">${r.g}</div><div class="l">Golova u ${r.ut} utk.</div></div><div class="kpi"><div class="num">${r.s7?r.g7+'/'+r.s7:'–'}</div><div class="l">Sedmerci</div></div><div class="kpi"><div class="num">${r.two}</div><div class="l">Isključenja</div></div><div class="kpi"><div class="num">${r.zk+r.ck}</div><div class="l">Kartoni</div></div></div></div>`}
 function renderReport(v,m){const r=repLines(m);const z=ZONES.map(zn=>{const e=m.events.filter(x=>x.zone===zn&&(x.type==='goal'||x.type==='miss'));return[zn,e.filter(x=>x.type==='goal').length,e.length]}).filter(x=>x[2]);
   v.innerHTML=`<div class="rep"><div class="row" style="margin-top:0;justify-content:space-between"><button class="ghost" id="repBack">← Natrag</button><button class="pri" id="repCopy">Kopiraj kao tekst</button></div>
