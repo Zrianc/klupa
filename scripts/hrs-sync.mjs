@@ -86,56 +86,6 @@ async function crest(id) {
   } catch { return null; }
 }
 
-/** Zapisnik jedne utakmice (utakmice/<broj>.js): sastavi (igrači) i dogadjaji (tijek). */
-export function parseObject(text) {
-  const s = text.indexOf("{"), e = text.lastIndexOf("}");
-  if (s < 0 || e < s) throw new Error("HRS: neočekivan format zapisnika");
-  const body = text.slice(s, e + 1);
-  try { return JSON.parse(body); } catch { return JSON.parse(toStrictJson(body)); }
-}
-const num = (v) => (typeof v === "number" && isFinite(v) ? v : 0);
-const nm = (a, b) => [a, b].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
-/** Iz zapisnika izvlači ono što HRS objavljuje: strijelci, sedmerci, isključenja, kartoni, tijek. */
-export function summarize(z, side) {
-  const sas = Array.isArray(z.sastavi) ? z.sastavi : [], dog = Array.isArray(z.dogadjaji) ? z.dogadjaji : [];
-  const mine = (e) => Number(e) === side;
-  const pl = new Map();
-  for (const x of sas) {
-    const id = x.igrac ?? `${x.rbekipa}-${x.dres}`;
-    pl.set(id, { id, mi: mine(x.rbekipa), dres: x.dres ?? x.broj ?? null, ime: nm(x.ime, x.prezime), gk: x.tipigraca === 1 || x.tipigraca === "G",
-      g: 0, s: 0, g7: 0, s7: 0, two: 0, zk: 0, ck: 0, obr: num(x.obranep), sek: num(x.sekundi),
-      _sg: num(x.sutizdalekad) + num(x.sutkontrad) + num(x.sutprolazd) + num(x.sutsedmeracd), _sp: num(x.sutizdalekap) + num(x.sutkontrap) + num(x.sutprolazp) + num(x.sutsedmeracp),
-      _s7g: num(x.sutsedmeracd), _s7p: num(x.sutsedmeracp), _isk: num(x.iskljucenja), _crv: num(x.crvenih) });
-  }
-  const ev = [];
-  for (const d of dog) {
-    const team = mine(d.e), seven = d.ps === 3, goal = d.td === 0 && d.ish === 0;
-    let p = pl.get(d.ig);
-    if (!p && !d.ekp && (d.i || d.p)) { p = { id: d.ig, mi: team, dres: null, ime: nm(d.i, d.p), gk: false, g: 0, s: 0, g7: 0, s7: 0, two: 0, zk: 0, ck: 0, obr: 0, sek: 0 }; pl.set(d.ig, p); }
-    if (p && !d.ekp) {
-      if (d.td === 0) { p.s++; if (goal) p.g++; if (seven) { p.s7++; if (goal) p.g7++; } }
-      if (d.td === 4) p.two++; if (d.td === 7) p.zk++; if (d.td === 8) p.ck++;
-    }
-    const tip = d.td === 0 ? (goal ? (seven ? "gol7" : "gol") : (seven ? "prom7" : "prom")) : ({ 4: "2min", 5: "7mzar", 6: "7mskr", 7: "zk", 8: "ck", 10: "to", 15: "4min" })[d.td] || `t${d.td}`;
-    ev.push({ vr: d.vr ?? null, mi: team, tip, ime: d.ekp ? null : nm(d.i, d.p) || null, r: goal ? [d.r1, d.r2] : undefined });
-  }
-  // Ako tijek nema šuteve (neki zapisnici imaju samo zbroj), uzmi zbroj iz sastava.
-  for (const p of pl.values()) {
-    if (p._sg != null) { if (!p.s && p._sp) { p.g = p._sg; p.s = p._sp; p.g7 = p._s7g; p.s7 = p._s7p; } if (!p.two && p._isk) p.two = p._isk; if (!p.ck && p._crv) p.ck = p._crv; }
-    for (const k of Object.keys(p)) if (k.startsWith("_")) delete p[k];
-  }
-  const igr = [...pl.values()].filter((p) => p.ime);
-  return { igraci: igr.filter((p) => p.mi).map(({ mi, ...r }) => r), protivnik: igr.filter((p) => !p.mi).map(({ mi, ...r }) => r), tijek: ev,
-    kljucevi: { sastav: sas[0] ? Object.keys(sas[0]) : [], dogadjaj: dog[0] ? Object.keys(dog[0]) : [] } };
-}
-async function zapisnik(broj, side) {
-  try {
-    const r = await fetch(`${DATA}utakmice/${broj}.js?${Date.now()}`, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
-    if (!r.ok) return null;
-    return summarize(parseObject(await r.text()), side);
-  } catch (e) { console.warn(`HRS: zapisnik ${broj} nije dostupan (${e})`); return null; }
-}
-
 async function main() {
   const res = await fetch(`${DATA}natjecanje${CFG.natjecanje}.js?${Date.now()}`, { headers: UA, cache: "no-store", signal: AbortSignal.timeout(20000) });
   if (!res.ok) throw new Error(`HRS: HTTP ${res.status}`);
@@ -153,15 +103,6 @@ async function main() {
   let old = null; try { old = JSON.parse(await readFile(OUT, "utf8")); } catch {}
   const grbovi = { ...(old?.grbovi || {}) };
   for (const r of table) if (r.id !== CFG.klub && !grbovi[r.id]) { const c = await crest(r.id); if (c) grbovi[r.id] = c; }
-  // Zapisnici odigranih utakmica (strijelci, sedmerci, isključenja, kartoni, tijek). Završeni se ne mijenjaju, pa se preuzimaju jednom.
-  const oldZap = new Map((old?.utakmice || []).filter((m) => m.zapisnik).map((m) => [m.id, m.zapisnik]));
-  for (const m of matches) {
-    if (m.r1 == null) continue;
-    const prev = oldZap.get(m.id);
-    if (prev && (prev.igraci?.length || 0) > 0) { m.zapisnik = prev; continue; }
-    const z = await zapisnik(m.id, m.mi === "doma" ? 1 : 2);
-    if (z) m.zapisnik = z;
-  }
   const data = { izvor: "HRS – hrs.hr (Sportinfo centar)", natjecanje: { id: CFG.natjecanje, naziv: CFG.naziv }, klub: { id: CFG.klub, naziv: CFG.ime }, utakmice: matches, ljestvica: table, grbovi };
   const same = old && JSON.stringify({ ...old, azurirano: undefined }) === JSON.stringify({ ...data, azurirano: undefined });
   if (same) { console.log("HRS: nema promjena"); return; }
