@@ -151,6 +151,15 @@ textarea{font:inherit;color:inherit;border-radius:10px;border:1px solid var(--li
 .chiph{flex-basis:100%;font-size:13px;color:var(--muted);font-weight:700;margin-top:6px}
 .stb{display:inline-block;font-size:12px;font-weight:700;color:#fff;background:var(--c);border-radius:6px;padding:1px 7px;margin-left:6px;vertical-align:middle;white-space:nowrap;line-height:1.5}
 a.pl{color:inherit;text-decoration:none;border-bottom:1px dashed var(--muted)}
+
+.courtHd{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:14px 0 8px}.courtHd h3{margin:0;display:flex;align-items:center;gap:8px}.courtHd.bench{margin-top:18px}
+.cnt{font-size:15px;padding:2px 10px;border-radius:999px;background:var(--line);color:var(--ink)}.cnt.ok{background:var(--grn);color:#fff}.cnt.warn{background:var(--or);color:#1a0d00}
+.grid.court{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}.grid.bench{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile .pab{position:absolute;top:10px;right:10px;font-size:12px;font-weight:800;letter-spacing:.3px;padding:2px 7px;border-radius:6px;background:light-dark(#e6edf9,#1f2f4d);color:light-dark(var(--court2),#9cc2ff)}
+.tile.sus .pab{display:none}.tile.small .stb{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.tile.big{min-height:104px;padding:14px;border-width:2px;border-color:light-dark(#9fd8b4,#2c6b45)}.tile.big .nm{font-size:23px;padding-right:46px}.tile.big .nm small{display:block;font-size:14px;font-weight:600;color:var(--muted)}.tile.big .sm{font-size:14px}
+.tile.small{min-height:60px;padding:9px 10px}.tile.small .nm{font-size:16px;padding-right:38px}.tile.small .sm{font-size:12px}.tile.small .pab{top:8px;right:8px;font-size:11px}
+@media(max-width:600px){.grid.court{grid-template-columns:1fr 1fr 1fr;gap:8px}.tile.big{min-height:92px;padding:10px 9px}.tile.big .nm{font-size:19px;padding-right:0;margin-top:22px;overflow-wrap:anywhere}.tile.big .nm small{font-size:12px}.tile.big .sm{font-size:12px}.tile.big .pab{top:7px;left:9px;right:auto}.grid.bench{grid-template-columns:1fr 1fr 1fr}.tile.small .nm{font-size:14px;padding-right:0;margin-top:14px}.tile.small .pab{top:6px;left:8px;right:auto}.tile.small .badge{top:4px;right:4px}}
 .tile.away{opacity:.55}.tile.on{box-shadow:inset 5px 0 0 var(--grn)}
 .tile .stb{margin:2px 0 0;align-self:flex-start}
 .phead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin:6px 0 14px}.phead h2{font-size:36px}
@@ -448,13 +457,24 @@ function renderLive(){const v=$('v-utakmica');if(S.rep&&S.matches[S.rep])return 
     <div class="ctrl"><span class="clock num" id="clk">${fmt(c)}</span>
       <button class="${S.run?'':'pri'}" id="bClock">${S.run?'Pauza':'Start'}</button>
       <button id="bOpp">+ Gol protivnika</button><button id="bUndo">Poništi zadnje</button></div>
-    <div class="ctrl2"><button id="bCourt">Na terenu: ${pl.filter(p=>onCourt(m,p.id)).length}</button><button id="bTO"${cnt(m,'to')>=3?' disabled':''}>Time-out ${cnt(m,'to')}/3</button><button id="bOTO"${cnt(m,'oto')>=3?' disabled':''}>T-O protivnik ${cnt(m,'oto')}/3</button><button id="bO2">2′ protivnik</button></div></div>
-    ${pl.length?`<div class="grid">${pl.map((p,i)=>{const st=stat(m.events,p.id);const sl=susLeft(m,p.id);const gk=p.pos==='GK';const on=onCourt(m,p.id);const aw=away(p.id);
-      return `${i===0||pl[i-1].pos!==p.pos?`<div class="ghd">${esc(POS[p.pos]||p.pos)}</div>`:''}<button class="tile${gk?' gk':''}${sl>0?' sus':''}${on?' on':''}${aw&&!on?' away':''}" data-p="${esc(p.id)}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="nm">${esc(p.name)}</span>${aw?stb(p.id):''}
-      <span class="sm"><span data-min="${esc(p.id)}">${minTxt(m,p.id)}</span>${gk?`Obrane ${st.sv}/${st.sv+st.conc} · ${pct(st.sv,st.sv+st.conc)}`:`Gol ${st.g}/${st.sh}${st.ast?' · Ast '+st.ast:''}${st.two?' · '+st.two+'×2′':''}`}</span></button>`}).join('')}</div>`:'<p class="empty">Nema igrača. Dodaj ih u kartici Momčad.</p>'}
+    <div class="ctrl2"><button id="bTO"${cnt(m,'to')>=3?' disabled':''}>Time-out ${cnt(m,'to')}/3</button><button id="bOTO"${cnt(m,'oto')>=3?' disabled':''}>T-O protivnik ${cnt(m,'oto')}/3</button><button id="bO2">2′ protivnik</button></div></div>
+    ${pl.length?courtBlock(m,pl):'<p class="empty">Nema igrača. Dodaj ih u kartici Momčad.</p>'}
     <div class="row" style="justify-content:space-between"><h3 style="margin:0">Tijek utakmice</h3><span><button data-rep="${esc(m.id)}">Izvještaj</button> <button id="bEnd">${m.ended?'Zatvori':'Završi utakmicu'}</button></span></div>
     ${m.events.length?`<ul class="log">${[...m.events].reverse().slice(0,40).map(e=>{const p=P(e.pid);return `<li><span class="tm">${fmt(e.t)}</span><span class="tx"><span class="dot" style="background:${COL[e.type]||'var(--muted)'}"></span>${T[e.type]}${e.zone?' · '+esc(e.zone):''}${e.spot!=null?' · '+esc(spotName(e.spot)):''}${p?` · ${esc(p.name)}`:''}${e.on?` · protivnik #${esc(e.on)}`:''}</span><button class="ghost" data-del="${esc(e.id)}" aria-label="Obriši događaj">✕</button></li>`}).join('')}</ul>`:'<p class="empty">Dodirni igrača za unos gola, promašaja, obrane ili kazne.</p>'}`}
 
+
+/* live match: who is on court in big buttons, the bench below in smaller ones */
+const PAB={GK:'GOL',LK:'LK',LV:'LV',SV:'SV',DV:'DV',DK:'DK',PIV:'PIV'};
+function pTile(m,p,big){const st=stat(m.events,p.id),sl=susLeft(m,p.id),gk=p.pos==='GK',on=onCourt(m,p.id),aw=away(p.id);const nm=p.name.trim().split(/\s+/);const last=nm.length>1?nm.slice(1).join(' '):nm[0],first=nm.length>1?nm[0]:'';
+  return `<button class="tile ${big?'big':'small'}${gk?' gk':''}${sl>0?' sus':''}${on?' on':''}${aw&&!on?' away':''}" data-p="${esc(p.id)}" aria-label="${esc(p.name)}${on?', na terenu':''}">${sl>0?`<span class="badge">${fmt(sl)}</span>`:''}<span class="pab">${PAB[p.pos]||esc(p.pos)}</span>
+    <span class="nm">${big&&first?`<small>${esc(first)}</small>`:''}${esc(big?last:p.name)}</span>${aw?stb(p.id):''}
+    <span class="sm">${big?`<span data-min="${esc(p.id)}">${minTxt(m,p.id)}</span>`:''}${gk?`Obrane ${st.sv}/${st.sv+st.conc}${big?' · '+pct(st.sv,st.sv+st.conc):''}`:`Gol ${st.g}/${st.sh}${big&&st.ast?' · Ast '+st.ast:''}${st.two?' · '+st.two+'×2′':''}`}</span></button>`}
+function courtBlock(m,pl){const on=pl.filter(p=>onCourt(m,p.id)),off=pl.filter(p=>!onCourt(m,p.id));const n=on.length;const want=7;
+  const cls=n===want?'ok':n===0?'':'warn';
+  return `<div class="courtHd"><h3>Na terenu <span class="cnt ${cls}">${n}/${want}</span></h3><button class="pri" id="bCourt2">${n?'Izmjena':'Odaberi početnih 7'}</button></div>
+  ${n?`<div class="grid court">${on.map(p=>pTile(m,p,true)).join('')}</div>`:`<p class="note" style="margin:4px 0 10px">Odaberi tko počinje utakmicu, onda se minute, +/− i brojčano stanje računaju sami. Možeš i odmah dodirnuti bilo kojeg igrača za unos.</p>`}
+  <div class="courtHd bench"><h3>Klupa <span class="cnt">${off.length}</span></h3></div>
+  <div class="grid bench">${off.map(p=>pTile(m,p,false)).join('')}</div>`}
 function addEvent(type,pid,zone,ex){const m=S.matches[S.cur];if(!m)return;const e={id:uid(),t:Math.round(clock()),type,pid:pid||null};if(zone)e.zone=zone;Object.assign(e,ex||{});m.events.push(e);saveMatch(m);render();
   const p=P(pid);toast(`${T[type]}${zone?' · '+zone:''}${e.spot!=null?' · '+spotName(e.spot):''}${p?' · '+p.name:''}${e.on?' · #'+e.on:''}`,e.id)}
 const closeSheet=()=>{$('sheet').hidden=true};
@@ -1037,7 +1057,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
   switch(b.id){
     case 'bClock':return setRun(!S.run);
     case 'bOpp':{const m=S.matches[S.cur];if(!m||m.ended)return;let gk=onCourtGK(m);if(!gk){const g=S.players.filter(p=>p.pos==='GK'&&!away(p.id));if(g.length===1)gk=g[0].id;else if(g.length>1)return sheetOpen({type:'conc',title:'Gol protivnika',step:'gk'})}return sheetOpen({pid:gk,type:gk?'conc':'opp',title:'Gol protivnika'+(gk?' · golman '+P(gk).name:''),step:'zone'})}
-    case 'bCourt':{const m=S.matches[S.cur];if(!m||m.ended)return;return sheetOpen({step:'court'})}
+    case 'bCourt2':case 'bCourt':{const m=S.matches[S.cur];if(!m||m.ended)return;return sheetOpen({step:'court'})}
     case 'bTO':return addEvent('to');
     case 'bOTO':return addEvent('oto');
     case 'bO2':return addEvent('o2');
