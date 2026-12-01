@@ -346,7 +346,8 @@ tr.pick{cursor:pointer}tr.pick:hover td{background:light-dark(#f3f6fc,#16213b)}t
 <marker id="m-shot" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff5a4f"/></marker></defs></svg>
 <div id="sheet" hidden><div class="in" role="dialog" aria-modal="true" aria-labelledby="shTitle"><div class="row" style="margin:0;justify-content:space-between"><h2 id="shTitle" style="margin:0"></h2><button class="ghost" id="shClose" aria-label="Zatvori">✕</button></div><div class="note" id="shSub"></div><div class="acts" id="shActs"></div></div></div>
 <div id="login" hidden><div class="lgin card"><div class="lghead"><span id="lgCrest"></span><h2 style="margin:0">Klupa</h2><div class="note">GRK Varaždin</div></div>
-  <div id="lgForms"><p class="note lgc" style="margin:0 0 10px">Prijavi se da vidiš i upisuješ podatke kluba.</p>
+  <div id="lgForms"><div class="warn" id="lgInapp" hidden style="margin:0 0 10px"><b>Otvori Klupu u Safariju ili Chromeu.</b> Otvorio si je unutar druge aplikacije (WhatsApp, Instagram…), a tu Google ne dopušta prijavu. Dodirni ⋮ ili ikonu za dijeljenje gore/dolje i odaberi "Otvori u pregledniku", ili kopiraj adresu zrianc.github.io/klupa u preglednik. <button type="button" class="ghost" id="lgCopy" style="margin-top:6px">Kopiraj adresu</button></div>
+  <p class="note lgc" style="margin:0 0 10px">Prijavi se da vidiš i upisuješ podatke kluba.</p>
     <button class="pri" id="lgGoogle" style="width:100%">Prijava Google računom</button>
     <div class="or">ili e-mailom</div>
     <form id="lgForm" class="lgf"><label>E-mail<input id="lgEmail" type="email" autocomplete="username" required></label><label>Lozinka<input id="lgPass" type="password" autocomplete="current-password" minlength="6"></label><button class="pri" type="submit">Prijava</button></form>
@@ -1052,6 +1053,7 @@ document.addEventListener('click',ev=>{if(ev.target.closest('#tboard'))return;co
       for(const id of ids)queue('m:'+id,'matches/'+id,null);S.matches={};S.cur=null;S.rep=null;S.statSel='all';
       let ch=false;for(const c of S.cal)if(c.doneId&&ids.includes(c.doneId)){delete c.doneId;ch=true}if(ch)saveCal();render();toast(`Obrisano utakmica: ${ids.length}`);return}
     case 'lgGoogle':return fbGoogle();
+    case 'lgCopy':{const u='https://zrianc.github.io/klupa/';(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('Adresa kopirana, zalijepi je u Safari ili Chrome')).catch(()=>prompt('Kopiraj adresu:',u));return}
     case 'lgGuest':return fbGuestRes&&fbGuestRes();
     case 'hdrOut':case 'gstOut':return fbAuth?fbAuth.signOut().then(()=>location.reload()):location.reload();
     case 'lgReg':return fbEmail('reg');
@@ -1115,9 +1117,9 @@ const fbErr=e=>({'auth/invalid-credential':'Pogrešan e-mail ili lozinka.','auth
   'auth/email-already-in-use':'Račun s tim e-mailom već postoji – prijavi se.','auth/weak-password':'Lozinka mora imati barem 6 znakova.','auth/popup-closed-by-user':'Prozor za prijavu je zatvoren.',
   'auth/network-request-failed':'Nema interneta.','auth/too-many-requests':'Previše pokušaja, pričekaj malo.','auth/unauthorized-domain':'Ova adresa nije dopuštena u Firebaseu (Authorized domains).'}[e&&e.code]||('Greška: '+(e&&(e.code||e.message)||e)));
 const lgMsg=t=>{$('lgMsg').textContent=t||''};
-function showLogin(){$('login').hidden=false;$('lgForms').hidden=false;$('lgNo').hidden=true}
+function showLogin(){const w=$('lgInapp');if(w)w.hidden=!INAPP;$('login').hidden=false;$('lgForms').hidden=false;$('lgNo').hidden=true}
 function showNoAccess(u){$('login').hidden=false;$('lgForms').hidden=true;$('lgNo').hidden=false;
-  $('lgNoTxt').textContent=`Prijavljen si kao ${u.email||u.uid}, ali još nemaš pristup Klupi ${CLUB.name}. Zamoli glavnog trenera da te doda: Momčad → Članovi i pristup → upiše ovaj e-mail.${u.emailVerified===false?' Prije toga potvrdi svoj e-mail preko poveznice koju smo ti poslali.':''}`}
+  $('lgNoTxt').textContent=`Prijavljen si kao ${u.email||u.uid}, ali još nemaš pristup Klupi ${CLUB.name}. Zamoli glavnog trenera da te doda u Postavke → Stožer točno ovom adresom. Ako te dodao drugom adresom, klikni Odjava i prijavi se tom.${u.emailVerified===false?' Prije toga potvrdi svoj e-mail preko poveznice koju smo ti poslali.':''}`}
 async function fbJoin(u){const email=(u.email||'').toLowerCase();
   try{const s=await clubDoc().get();if(s.exists){const own=s.data().ownerUid===u.uid;let role='trener';if(!own){const m=await clubDoc('members/'+u.uid).get();role=m.exists?m.data().role:null}if(role){S.role=role;S.owner=own;return true}}}catch(e){}
   if(email&&u.emailVerified){try{const inv=await clubDoc('invites/'+email).get();if(inv.exists){await clubDoc('members/'+u.uid).set({role:inv.data().role,email,name:u.displayName||email,since:new Date().toISOString()});S.role=inv.data().role;S.owner=false;return true}}catch(e){}}
@@ -1134,7 +1136,8 @@ async function fbStart(){status('Povezujem s Firebaseom…');
     try{const l=localStorage.getItem('klupa:v1');if(l&&!localStorage.getItem('klupa:v1:uredaj'))localStorage.setItem('klupa:v1:uredaj',l)}catch(e){}
     done=true;$('login').hidden=true;lgMsg('');res(fbAdapter());fbWatchMembers();renderTeam()})})}
 function fbGoogle(){const p=new firebase.auth.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-  (standalone?fbAuth.signInWithRedirect(p):fbAuth.signInWithPopup(p)).catch(e=>{if(e.code==='auth/popup-blocked')fbAuth.signInWithRedirect(p);else lgMsg(fbErr(e))})}
+  (standalone?fbAuth.signInWithRedirect(p):fbAuth.signInWithPopup(p)).catch(e=>{if(e.code==='auth/popup-blocked')fbAuth.signInWithRedirect(p);else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')lgMsg(fbErr(e)+(INAPP?'':' Ako ne ide, probaj se prijaviti e-mailom ili otvori stranicu u drugom pregledniku.'))})}
+const INAPP=/FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Messenger|Line\/|MicroMessenger|; wv\)/i.test(navigator.userAgent);
 async function fbEmail(kind){const em=$('lgEmail').value.trim(),pw=$('lgPass').value;if(!em)return lgMsg('Upiši e-mail.');
   try{if(kind==='reset'){await fbAuth.sendPasswordResetEmail(em);return lgMsg('Poslali smo ti e-mail za novu lozinku.')}
     if(kind==='reg'){const c=await fbAuth.createUserWithEmailAndPassword(em,pw);await c.user.sendEmailVerification();return lgMsg('Račun je napravljen. Potvrdi e-mail preko poveznice koju smo ti poslali, pa se ponovno prijavi.')}
