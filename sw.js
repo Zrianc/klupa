@@ -1,5 +1,5 @@
 // Klupa service worker: the app shell works offline; data lives in localStorage.
-const CACHE = 'klupa-v2';
+const CACHE = 'klupa-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
@@ -20,7 +20,8 @@ self.addEventListener('fetch', e => {
   const own = req.url.startsWith(self.location.origin), lib = /fonts\.g|gstatic\.com\/firebasejs/.test(req.url);
   if (!own && !lib) return;
   if (req.mode === 'navigate') {
-    e.respondWith(fetch(req).then(r => {
+    // no-cache: always ask GitHub whether there is a newer version (the browser may otherwise reuse a copy up to 10 minutes old)
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => {
       const copy = r.clone(); caches.open(CACHE).then(c => c.put('./index.html', copy)); return r;
     }).catch(() => caches.match('./index.html')));
     return;
