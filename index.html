@@ -1143,8 +1143,13 @@ async function fbEmail(kind){const em=$('lgEmail').value.trim(),pw=$('lgPass').v
     if(kind==='reg'){const c=await fbAuth.createUserWithEmailAndPassword(em,pw);await c.user.sendEmailVerification();return lgMsg('Račun je napravljen. Potvrdi e-mail preko poveznice koju smo ti poslali, pa se ponovno prijavi.')}
     await fbAuth.signInWithEmailAndPassword(em,pw)}catch(e){lgMsg(fbErr(e))}}
 /* members & invitations (head coach only) */
-function fbWatchMembers(){if(!fbFs)return;clubDoc().collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({uid:d.id,...d.data()}));renderTeam()},()=>{});
-  if(S.role==='trener')clubDoc().collection('invites').onSnapshot(q=>{S.invites=q.docs.map(d=>({email:d.id,...d.data()}));renderTeam()},()=>{})}
+/* an invite is used up once that person is a member: the head coach's app removes it */
+function cleanInvites(){if(S.role!=='trener')return;const em=new Set((S.members||[]).map(m=>(m.email||'').toLowerCase()));
+  const used=(S.invites||[]).filter(i=>em.has(i.email.toLowerCase())&&!invGone.has(i.email));S.invites=(S.invites||[]).filter(i=>!em.has(i.email.toLowerCase()));
+  for(const i of used){invGone.add(i.email);clubDoc('invites/'+i.email).delete().catch(()=>invGone.delete(i.email))}}
+const invGone=new Set();
+function fbWatchMembers(){if(!fbFs)return;clubDoc().collection('members').onSnapshot(q=>{S.members=q.docs.map(d=>({uid:d.id,...d.data()}));cleanInvites();renderSettings()},()=>{});
+  if(S.role==='trener')clubDoc().collection('invites').onSnapshot(q=>{S.invites=q.docs.map(d=>({email:d.id,...d.data()}));cleanInvites();renderSettings()},()=>{})}
 function accessCard(){if(S.mode==='guest')return `<div class="card acc"><div class="row" style="margin:0;justify-content:space-between"><div><b>Gledaš kao gost</b><div class="note">Probna momčad. Slobodno isprobaj sve, ali ništa se ne sprema i nestaje kad zatvoriš stranicu.</div></div><button class="pri" id="gstOut">Prijava</button></div></div>`;if(S.mode!=='fb'||!fbUser)return '';const head=S.role==='trener';const bak=(()=>{try{return localStorage.getItem('klupa:v1:uredaj')}catch(e){return null}})();
   return `<div class="card acc"><h3>Račun</h3><div class="row" style="margin:0;justify-content:space-between"><div><b>${esc(fbUser.displayName||fbUser.email||'')}</b> · ${esc(ROLES[S.role]||S.role||'')}${S.owner?' · vlasnik kluba':''}<div class="note">${esc(fbUser.email||'')} · podaci se spremaju u oblak kluba i rade i bez interneta</div></div><button class="ghost" id="fbOut">Odjava</button></div>
   </div>${head?`<div class="card acc"><h3>Stožer (${(S.members||[]).length+1})</h3>
