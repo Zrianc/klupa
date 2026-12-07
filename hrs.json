@@ -1,5 +1,5 @@
 {
- "azurirano": "2026-12-06T20:27:41.218Z",
+ "azurirano": "2026-12-07T13:16:17.614Z",
  "izvor": "HRS – hrs.hr (Sportinfo centar)",
  "natjecanje": {
   "id": 2005,
@@ -181,8 +181,8 @@
   {
    "id": 1653358,
    "kolo": 13,
-   "datum": "2026-12-12",
-   "vrijeme": "",
+   "datum": "2026-12-13",
+   "vrijeme": "19:30",
    "domaci": "Maksimir Pastela",
    "gosti": "GRK Varaždin",
    "domaciId": 1494,
@@ -190,7 +190,7 @@
    "mi": "vani",
    "r1": null,
    "r2": null,
-   "dvorana": ""
+   "dvorana": "SŠD Graberje, Varaždin"
   },
   {
    "id": 1653369,
